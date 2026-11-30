@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Cat with a speech bubble">
+  <path d="M18 9l6 7h16l6-7-1 10h-26z" fill="#2b2b33"/>
+  <rect x="4" y="16" width="56" height="32" rx="16" fill="#1a1a1f"/>
+  <rect x="4.8" y="16.8" width="54.4" height="30.4" rx="15.2" fill="none" stroke="#3b82f6" stroke-width="1.6"/>
+  <ellipse cx="23" cy="31" rx="2.6" ry="3.2" fill="#ffffff"/>
+  <ellipse cx="41" cy="31" rx="2.6" ry="3.2" fill="#ffffff"/>
+  <path d="M28 37c2.4 2.2 5.6 2.2 8 0" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M12 46l-4 10 12-6z" fill="#1a1a1f"/>
+  <circle cx="32" cy="56" r="1.8" fill="#3b82f6"/>
+</svg>

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "KuroCat notify bubble",
+    "description": "Shows a bubble above the KuroCat desktop pet when a turn ends, when the agent needs your answer, and when an approval is requested. Windows only.",
+    "detail": "docs/DETAIL.md"
+  }
+}

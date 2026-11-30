@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "KuroCat 通知气泡",
+    "description": "在 KuroCat 桌宠头顶显示气泡：一轮回答结束、需要你回答、以及权限申请时提醒你回来。仅 Windows。",
+    "detail": "docs/DETAIL.md"
+  }
+}

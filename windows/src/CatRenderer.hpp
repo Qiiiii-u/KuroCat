@@ -1949,6 +1949,10 @@ private:
         float pitchRad = physics.headPitch.value * kurorig::PitchPerUnit;
         float fold = physics.earFold.value;
         float twitch = physics.earTwitch.value * 0.045f;
+        // DSH notice: a fast two-beat ear flick as the pill pops above the head.
+        if (physics.notifyNudge > 0.001f) {
+            twitch += physics.notifyNudge * 0.075f * std::sin(physics.time * 44.0f);
+        }
 
         drawEar3D(g, true, yawRad, pitchRad, fold, twitch, skin, outlineOnly);
         drawEar3D(g, false, yawRad, pitchRad, fold, -twitch, skin, outlineOnly);

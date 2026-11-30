@@ -11,6 +11,8 @@
 #ifndef _UNICODE
 #define _UNICODE
 #endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
 #include <xinput.h>
 #include <shellapi.h>
@@ -45,6 +47,7 @@ using std::max;
 #include "GamepadInput.hpp"
 #include "CatRenderer.hpp"
 #include "SkinLibrary.hpp"
+#include "NotifyBubble.hpp"
 
 #ifndef WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
 #define WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY 4
@@ -64,6 +67,8 @@ using std::max;
 #pragma comment(lib, "advapi32.lib")
 #pragma comment(lib, "winhttp.lib")
 #pragma comment(lib, "wtsapi32.lib")
+#pragma comment(lib, "winmm.lib")
+#pragma comment(lib, "ws2_32.lib")
 
 namespace {
 
@@ -84,8 +89,10 @@ constexpr UINT WM_WAKE_EXISTING = WM_APP + 2;
 constexpr UINT WM_UPDATE_CHECK_DONE = WM_APP + 3;
 constexpr UINT WM_UPDATE_DOWNLOAD_DONE = WM_APP + 4;
 constexpr UINT WM_REQUEST_QUIT = WM_APP + 5; // posted by a newer / elevated instance that is taking over
+constexpr UINT WM_DSH_NOTIFY = WM_APP + 6;   // DSH notice arrived on the notify pipe (LPARAM = new Message*)
 constexpr UINT_PTR TIMER_RENDER = 1;
 constexpr UINT_PTR TIMER_CHANGELOG = 2;
+constexpr UINT_PTR TIMER_NOTIFY = 3;         // only running while the notify pill is on screen
 constexpr int HOTKEY_CLICKTHROUGH_ID = 101;
 UINT g_msgTaskbarCreated = 0;
 
@@ -221,6 +228,7 @@ struct RenderedPoseSnapshot {
     int tail10 = 0, purr100 = 0, happy100 = 0;
     int sparkleCount = 0, zzzCount = 0, noteCount = 0;
     int music100 = 0, musicPhase20 = 0, marquee20 = 0;
+    int nudge100 = 0; // DSH notice ear-flick progress (see CatPhysics::notifyNudge)
 
     bool operator==(const RenderedPoseSnapshot& o) const {
         return w == o.w && h == o.h &&
@@ -239,7 +247,8 @@ struct RenderedPoseSnapshot {
                breath100 == o.breath100 && blink100 == o.blink100 && sleep100 == o.sleep100 &&
                tail10 == o.tail10 && purr100 == o.purr100 && happy100 == o.happy100 &&
                sparkleCount == o.sparkleCount && zzzCount == o.zzzCount && noteCount == o.noteCount &&
-               music100 == o.music100 && musicPhase20 == o.musicPhase20 && marquee20 == o.marquee20;
+               music100 == o.music100 && musicPhase20 == o.musicPhase20 && marquee20 == o.marquee20 &&
+               nudge100 == o.nudge100;
     }
 };
 
@@ -354,6 +363,10 @@ struct AppState {
     std::condition_variable audioThreadCv;
     std::thread audioThread;
     bool sessionNotifyRegistered = false;
+
+    // DeepSeek Harness notices (loopback TCP, floating pill above the cat). Windows only.
+    kuro_notify::NotifyServer notifyPipe;
+    kuro_notify::BubbleWindow notifyBubble;
 
     void destroyBuffer() {
         if (memDC && oldBmp) SelectObject(memDC, oldBmp);
@@ -1209,6 +1222,7 @@ void applyWindowScaleAndPosition(AppState& app, bool anchorBottomCenter, bool pe
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }
     SetWindowPos(app.hwnd, insertAfter, x, y, newW, newH, SWP_NOACTIVATE);
+    app.notifyBubble.setScale(app.settings.scale);
     if (persist) {
         app.settings.posX = x;
         app.settings.posY = y;
@@ -1514,6 +1528,8 @@ void housekeeping(AppState& app) {
 
 void quitApp(AppState& app) {
     app.input.uninstallKeyboardHook();
+    app.notifyPipe.stop();
+    app.notifyBubble.destroy();
     // Destroying the overlay runs the normal WM_DESTROY cleanup (tray icon, hotkey...) and quits.
     if (app.hwnd && IsWindow(app.hwnd)) DestroyWindow(app.hwnd);
     else PostQuitMessage(0);
@@ -2435,6 +2451,7 @@ enum CtrlId : int {
     ID_CHK_ANGER,
     ID_CHK_PET,
     ID_CHK_ALWAYS_HUNT,
+    ID_CHK_DSH_NOTIFY,
     ID_CHK_BADGES,
     ID_GAMEPAD_COMBO,
     ID_CHK_MOUSE_BADGES,
@@ -2612,6 +2629,7 @@ void rebuildCombosAndSync(AppState& app) {
     setChk(ID_CHK_ANGER, app.settings.enableAnger);
     setChk(ID_CHK_PET, app.settings.petInteraction);
     setChk(ID_CHK_ALWAYS_HUNT, app.settings.alwaysHunt);
+    setChk(ID_CHK_DSH_NOTIFY, app.settings.dshNotify);
     setChk(ID_CHK_BADGES, app.settings.showKeyBadges);
     SendDlgItemMessageW(hwnd,ID_GAMEPAD_COMBO,CB_SETCURSEL,app.settings.gamepad.mode,0);
     setChk(ID_CHK_MOUSE_BADGES, app.settings.showMouseBadges);
@@ -3133,6 +3151,14 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                         app->settings.saveToRegistry();
                         app->forceRedraw = true;
                         break;
+                    case ID_CHK_DSH_NOTIFY:
+                        app->settings.dshNotify = isChk(id);
+                        app->settings.saveToRegistry();
+                        if (!app->settings.dshNotify) {
+                            app->notifyBubble.dismiss();
+                            KillTimer(hwnd, TIMER_NOTIFY);
+                        }
+                        break;
                     case ID_CHK_BADGES:
                         app->settings.showKeyBadges = isChk(id);
                         app->settings.saveToRegistry();
@@ -3416,6 +3442,8 @@ void showSettingsWindow(AppState& app) {
         y += dy;
         addTabCtrl(1, L"BUTTON", tr(L"始终保持狩猎姿态", L"Always Stay in Hunting Pose", L"Всегда в охотничьей позе"),
                    BS_AUTOCHECKBOX | WS_TABSTOP, xL, y, 220, 22, ID_CHK_ALWAYS_HUNT);
+        addTabCtrl(1, L"BUTTON", tr(L"显示 DSH 通知气泡", L"Show DSH Notify Bubble", L"Показывать уведомления DSH"),
+                   BS_AUTOCHECKBOX | WS_TABSTOP, xR, y, 216, 22, ID_CHK_DSH_NOTIFY);
         y += dy + 6;
         addTabCtrl(1,L"STATIC",tr(L"手柄模式",L"Gamepad Layout",L"Геймпад"),SS_LEFT,xL,y+3,96,20,0);
         const auto padCb = addTabCtrl(1,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_TABSTOP,140,y,344,160,ID_GAMEPAD_COMBO);
@@ -4645,6 +4673,7 @@ void tickAndRender(AppState& app) {
     curPose.music100 = (int)std::lround(app.physics.musicIntensity * 100.0f);
     curPose.musicPhase20 = (app.physics.musicIntensity > 0.01f) ? (int)std::lround(app.physics.musicPhase * 20.0f) : 0;
     curPose.marquee20 = app.settings.showsKeyboardMarquee() ? (int)std::lround(app.physics.marqueePhase * 20.0f) : 0;
+    curPose.nudge100 = (int)std::lround(app.physics.notifyNudge * 100.0f);
 
     if (!app.forceRedraw && curPose == app.lastRenderedPose) {
         return;
@@ -4703,7 +4732,8 @@ double desiredFrameInterval(const AppState& app, double now) {
                   (now - app.input.lastMouseMoveTime < 1.5) ||
                   (now - app.input.lastMouseClickTime < 1.5) ||
                   app.physics.petHeadIntensity > 0.05f ||
-                  app.physics.petBodyIntensity > 0.05f;
+                  app.physics.petBodyIntensity > 0.05f ||
+                  app.physics.notifyNudge > 0.01f;
     if (active) return FRAME_INTERVAL; // 60 Hz when active
     // Keep the headphone animation at 30 Hz after keyboard and mouse input stops (#52).
     if (app.physics.musicIntensity > 0.01f || app.physics.isMusicPlaying) return 1.0 / 30.0;
@@ -4751,8 +4781,30 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             else if (wParam == TIMER_CHANGELOG && app) {
                 KillTimer(hwnd, TIMER_CHANGELOG);
                 showChangelogWindow(*app);
+            } else if (wParam == TIMER_NOTIFY && app) {
+                if (!app->notifyBubble.tick(1.0 / 60.0)) KillTimer(hwnd, TIMER_NOTIFY);
             }
             return 0;
+
+        case WM_DSH_NOTIFY: {
+            auto* msg = reinterpret_cast<kuro_notify::Message*>(lParam);
+            if (app && msg && app->settings.dshNotify
+                && app->isVisible && !app->hiddenByFullscreen) {
+                app->notifyBubble.setScale(app->settings.scale);
+                app->notifyBubble.setAnchor(app->hwnd);
+                app->notifyBubble.show(msg->kind, msg->detail);
+                app->physics.triggerNotifyNudge();
+                kuro_notify::playMeow();
+                SetTimer(hwnd, TIMER_NOTIFY, 16, nullptr);
+            }
+            delete msg;
+            return 0;
+        }
+
+        case WM_MOVE:
+        case WM_SIZE:
+            if (app && hwnd == app->hwnd) app->notifyBubble.follow(hwnd);
+            break;
 
         case WM_WTSSESSION_CHANGE:
             if (app && hwnd == app->hwnd) {
@@ -5599,6 +5651,14 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     }
 
     applyWindowScaleAndPosition(app, false);
+    app.notifyBubble.setScale(app.settings.scale);
+    kuro_notify::BubbleWindow::setLanguage(app.settings.language);
+    app.notifyBubble.setClickHandler([] { kuro_notify::activateAgentWindow(); });
+    app.notifyPipe.start([](kuro_notify::Message msg) {
+        if (!g_app || !g_app->hwnd) return;
+        PostMessageW(g_app->hwnd, WM_DSH_NOTIFY, static_cast<WPARAM>(msg.kind),
+                     reinterpret_cast<LPARAM>(new kuro_notify::Message(std::move(msg))));
+    });
     DragAcceptFiles(app.hwnd, TRUE);   // drop a .kurocat onto the cat to wear it
     allowDropsWhenElevated(app.hwnd);
     app.input.registerRawInput(app.hwnd);

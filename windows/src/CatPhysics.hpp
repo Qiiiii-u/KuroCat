@@ -76,6 +76,8 @@ struct CatSettings {
     bool isEditMode = false; // runtime-only interactive resize & rotate box
     bool petInteraction = true;
     bool alwaysHunt = false;
+    // DeepSeek Harness notices above the cat's head (pipe-fed, Windows only).
+    bool dshNotify = true;
 
     bool showsKeyboardMarquee() const { return keyboardMarquee && obsCaptureMode != 2; }
     bool fullClickThrough = false;
@@ -152,6 +154,7 @@ struct CatSettings {
         }
         petInteraction   = readDword(L"PetInteraction", 1) != 0;
         alwaysHunt       = readDword(L"AlwaysHunt", 0) != 0;
+        dshNotify        = readDword(L"DSHNotify", 1) != 0;
         fullClickThrough = readDword(L"FullClickThrough", 0) != 0;
         alwaysOnTop      = readDword(L"AlwaysOnTop", 1) != 0;
         runAsAdmin       = readDword(L"RunAsAdmin", 0) != 0;
@@ -243,6 +246,7 @@ struct CatSettings {
         writeDword(L"LanguageEnglish", language == UI_LANG_EN ? 1 : 0);
         writeDword(L"PetInteraction", petInteraction ? 1 : 0);
         writeDword(L"AlwaysHunt", alwaysHunt ? 1 : 0);
+        writeDword(L"DSHNotify", dshNotify ? 1 : 0);
         writeDword(L"FullClickThrough", fullClickThrough ? 1 : 0);
         writeDword(L"AlwaysOnTop", alwaysOnTop ? 1 : 0);
         writeDword(L"RunAsAdmin", runAsAdmin ? 1 : 0);
@@ -514,6 +518,10 @@ public:
     }
     float musicIntensity = 0.0f;
     float musicPhase = 0.0f;
+    // DSH notify: a brief attention twitch when a notice pops above the head
+    // (1 -> 0 over roughly half a second). Purely cosmetic, never blocks input.
+    float notifyNudge = 0.0f;
+    void triggerNotifyNudge() { notifyNudge = 1.0f; }
     float yawnAmount = 0.0f;
     float yawnTimer_ = 0.0f;
     bool isYawning_ = false;
@@ -781,6 +789,9 @@ public:
         float dt = std::min(rawDt, 1.0f / 25.0f);
         time += dt;
         engine.pollMouse(dt);
+
+        // DSH notify twitch decays on its own; it never feeds back into input.
+        notifyNudge = std::max(0.0f, notifyNudge - dt * 1.7f);
 
         double now = nowSeconds();
         const auto& activeKeys = engine.activeKeys;
