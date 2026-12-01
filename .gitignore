@@ -12,3 +12,5 @@ preview.png
 preview_siamese.png
 *.log
 .tmp_build/
+windows/Building
+windows/Built

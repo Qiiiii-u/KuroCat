@@ -78,6 +78,8 @@ struct CatSettings {
     bool alwaysHunt = false;
     // DeepSeek Harness notices above the cat's head (pipe-fed, Windows only).
     bool dshNotify = true;
+    // NetEase Cloud Music vertical floating lyrics beside the right earcup (Windows only).
+    bool neteaseLyrics = true;
 
     bool showsKeyboardMarquee() const { return keyboardMarquee && obsCaptureMode != 2; }
     bool fullClickThrough = false;
@@ -155,6 +157,7 @@ struct CatSettings {
         petInteraction   = readDword(L"PetInteraction", 1) != 0;
         alwaysHunt       = readDword(L"AlwaysHunt", 0) != 0;
         dshNotify        = readDword(L"DSHNotify", 1) != 0;
+        neteaseLyrics    = readDword(L"NetEaseLyrics", 1) != 0;
         fullClickThrough = readDword(L"FullClickThrough", 0) != 0;
         alwaysOnTop      = readDword(L"AlwaysOnTop", 1) != 0;
         runAsAdmin       = readDword(L"RunAsAdmin", 0) != 0;
@@ -247,6 +250,7 @@ struct CatSettings {
         writeDword(L"PetInteraction", petInteraction ? 1 : 0);
         writeDword(L"AlwaysHunt", alwaysHunt ? 1 : 0);
         writeDword(L"DSHNotify", dshNotify ? 1 : 0);
+        writeDword(L"NetEaseLyrics", neteaseLyrics ? 1 : 0);
         writeDword(L"FullClickThrough", fullClickThrough ? 1 : 0);
         writeDword(L"AlwaysOnTop", alwaysOnTop ? 1 : 0);
         writeDword(L"RunAsAdmin", runAsAdmin ? 1 : 0);

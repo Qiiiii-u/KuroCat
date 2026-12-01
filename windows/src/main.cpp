@@ -48,6 +48,8 @@ using std::max;
 #include "CatRenderer.hpp"
 #include "SkinLibrary.hpp"
 #include "NotifyBubble.hpp"
+#include "NetEaseLyrics.hpp"
+#include "LyricsBubble.hpp"
 
 #ifndef WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
 #define WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY 4
@@ -90,9 +92,11 @@ constexpr UINT WM_UPDATE_CHECK_DONE = WM_APP + 3;
 constexpr UINT WM_UPDATE_DOWNLOAD_DONE = WM_APP + 4;
 constexpr UINT WM_REQUEST_QUIT = WM_APP + 5; // posted by a newer / elevated instance that is taking over
 constexpr UINT WM_DSH_NOTIFY = WM_APP + 6;   // DSH notice arrived on the notify pipe (LPARAM = new Message*)
+constexpr UINT WM_LYRICS_UPDATE = WM_APP + 7; // NetEase lyrics line changed (LPARAM = new LyricUpdate*)
 constexpr UINT_PTR TIMER_RENDER = 1;
 constexpr UINT_PTR TIMER_CHANGELOG = 2;
 constexpr UINT_PTR TIMER_NOTIFY = 3;         // only running while the notify pill is on screen
+constexpr UINT_PTR TIMER_LYRICS = 4;         // only running while the vertical lyrics pill is on screen
 constexpr int HOTKEY_CLICKTHROUGH_ID = 101;
 UINT g_msgTaskbarCreated = 0;
 
@@ -367,6 +371,10 @@ struct AppState {
     // DeepSeek Harness notices (loopback TCP, floating pill above the cat). Windows only.
     kuro_notify::NotifyServer notifyPipe;
     kuro_notify::BubbleWindow notifyBubble;
+
+    // NetEase Cloud Music vertical floating lyrics beside the cat's right earcup. Windows only.
+    kuro_lyrics::Watcher lyricsWatcher;
+    kuro_lyrics::LyricsBubbleWindow lyricsBubble;
 
     void destroyBuffer() {
         if (memDC && oldBmp) SelectObject(memDC, oldBmp);
@@ -1223,6 +1231,8 @@ void applyWindowScaleAndPosition(AppState& app, bool anchorBottomCenter, bool pe
     }
     SetWindowPos(app.hwnd, insertAfter, x, y, newW, newH, SWP_NOACTIVATE);
     app.notifyBubble.setScale(app.settings.scale);
+    app.lyricsBubble.setScale(app.settings.scale);
+    app.lyricsBubble.follow(app.hwnd);
     if (persist) {
         app.settings.posX = x;
         app.settings.posY = y;
@@ -1530,6 +1540,8 @@ void quitApp(AppState& app) {
     app.input.uninstallKeyboardHook();
     app.notifyPipe.stop();
     app.notifyBubble.destroy();
+    app.lyricsWatcher.stop();
+    app.lyricsBubble.destroy();
     // Destroying the overlay runs the normal WM_DESTROY cleanup (tray icon, hotkey...) and quits.
     if (app.hwnd && IsWindow(app.hwnd)) DestroyWindow(app.hwnd);
     else PostQuitMessage(0);
@@ -2452,6 +2464,7 @@ enum CtrlId : int {
     ID_CHK_PET,
     ID_CHK_ALWAYS_HUNT,
     ID_CHK_DSH_NOTIFY,
+    ID_CHK_NETEASE_LYRICS,
     ID_CHK_BADGES,
     ID_GAMEPAD_COMBO,
     ID_CHK_MOUSE_BADGES,
@@ -2630,6 +2643,7 @@ void rebuildCombosAndSync(AppState& app) {
     setChk(ID_CHK_PET, app.settings.petInteraction);
     setChk(ID_CHK_ALWAYS_HUNT, app.settings.alwaysHunt);
     setChk(ID_CHK_DSH_NOTIFY, app.settings.dshNotify);
+    setChk(ID_CHK_NETEASE_LYRICS, app.settings.neteaseLyrics);
     setChk(ID_CHK_BADGES, app.settings.showKeyBadges);
     SendDlgItemMessageW(hwnd,ID_GAMEPAD_COMBO,CB_SETCURSEL,app.settings.gamepad.mode,0);
     setChk(ID_CHK_MOUSE_BADGES, app.settings.showMouseBadges);
@@ -3159,6 +3173,15 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                             KillTimer(hwnd, TIMER_NOTIFY);
                         }
                         break;
+                    case ID_CHK_NETEASE_LYRICS:
+                        app->settings.neteaseLyrics = isChk(id);
+                        app->settings.saveToRegistry();
+                        app->lyricsWatcher.setEnabled(app->settings.neteaseLyrics);
+                        if (!app->settings.neteaseLyrics) {
+                            app->lyricsBubble.hideImmediate();
+                            KillTimer(app->hwnd, TIMER_LYRICS);
+                        }
+                        break;
                     case ID_CHK_BADGES:
                         app->settings.showKeyBadges = isChk(id);
                         app->settings.saveToRegistry();
@@ -3448,6 +3471,9 @@ void showSettingsWindow(AppState& app) {
         addTabCtrl(1,L"STATIC",tr(L"手柄模式",L"Gamepad Layout",L"Геймпад"),SS_LEFT,xL,y+3,96,20,0);
         const auto padCb = addTabCtrl(1,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_TABSTOP,140,y,344,160,ID_GAMEPAD_COMBO);
         fillGamepadSettings(padCb,lang);
+        y += dy;
+        addTabCtrl(1, L"BUTTON", tr(L"显示网易云音乐歌词气泡", L"Show NetEase Lyrics Bubble", L"Показывать тексты NetEase"),
+                   BS_AUTOCHECKBOX | WS_TABSTOP, xL, y, 260, 22, ID_CHK_NETEASE_LYRICS);
     }
 
     // --- Tab 2: System ---
@@ -4783,6 +4809,13 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 showChangelogWindow(*app);
             } else if (wParam == TIMER_NOTIFY && app) {
                 if (!app->notifyBubble.tick(1.0 / 60.0)) KillTimer(hwnd, TIMER_NOTIFY);
+            } else if (wParam == TIMER_LYRICS && app) {
+                if (!app->isVisible || app->hiddenByFullscreen || !app->settings.neteaseLyrics) {
+                    app->lyricsBubble.hideImmediate();
+                    KillTimer(hwnd, TIMER_LYRICS);
+                } else if (!app->lyricsBubble.tick(1.0f / 60.0f)) {
+                    KillTimer(hwnd, TIMER_LYRICS);
+                }
             }
             return 0;
 
@@ -4807,9 +4840,31 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             return 0;
         }
 
+        case WM_LYRICS_UPDATE: {
+            auto* upd = reinterpret_cast<kuro_lyrics::LyricUpdate*>(lParam);
+            if (app && upd) {
+                if (!app->settings.neteaseLyrics || !app->isVisible || app->hiddenByFullscreen) {
+                    app->lyricsBubble.hideImmediate();
+                    KillTimer(hwnd, TIMER_LYRICS);
+                } else {
+                    app->lyricsBubble.setScale(app->settings.scale);
+                    app->lyricsBubble.setAnchor(app->hwnd);
+                    app->lyricsBubble.updateLyric(upd->active, upd->line);
+                    if (app->lyricsBubble.isActive()) {
+                        SetTimer(hwnd, TIMER_LYRICS, 16, nullptr);
+                    }
+                }
+            }
+            delete upd;
+            return 0;
+        }
+
         case WM_MOVE:
         case WM_SIZE:
-            if (app && hwnd == app->hwnd) app->notifyBubble.follow(hwnd);
+            if (app && hwnd == app->hwnd) {
+                app->notifyBubble.follow(hwnd);
+                app->lyricsBubble.follow(hwnd);
+            }
             break;
 
         case WM_WTSSESSION_CHANGE:
@@ -5665,6 +5720,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         PostMessageW(g_app->hwnd, WM_DSH_NOTIFY, static_cast<WPARAM>(msg.kind),
                      reinterpret_cast<LPARAM>(new kuro_notify::Message(std::move(msg))));
     });
+    app.lyricsBubble.setScale(app.settings.scale);
+    app.lyricsBubble.setAnchor(app.hwnd);
+    app.lyricsWatcher.setEnabled(app.settings.neteaseLyrics);
+    app.lyricsWatcher.start(app.hwnd, WM_LYRICS_UPDATE);
     DragAcceptFiles(app.hwnd, TRUE);   // drop a .kurocat onto the cat to wear it
     allowDropsWhenElevated(app.hwnd);
     app.input.registerRawInput(app.hwnd);
