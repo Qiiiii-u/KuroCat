@@ -156,14 +156,25 @@ int main() {
         }
 
         kuro_notify::BubbleWindow bubble;
-            bubble.setScale(1.0f);
-            check(bubble.ensureCreated(), "bubble window created");
-            bubble.show(kuro_notify::Kind::Approval, L"bash: run tests");
-            check(bubble.visible(), "bubble visible after show");
-            check(bubble.tick(0.2), "sticky bubble keeps ticking");
-            check(bubble.tick(30.0), "sticky bubble never times out");
-            bubble.dismiss();
-            check(!bubble.visible(), "bubble dismissed");
+        bubble.setScale(1.0f);
+        check(bubble.ensureCreated(), "bubble window created");
+        bubble.show(kuro_notify::Kind::Approval, L"bash: run tests");
+        const int shortWidth = bubble.pillWidth();
+        const int shortHeight = bubble.pillHeight();
+        check(bubble.visible(), "bubble visible after show");
+
+        bubble.show(kuro_notify::Kind::Question,
+                    L"这是一段很长的具体事，它应该换行而不是被截断成省略号，因为一行根本放不下这么多字");
+        const int longWidth = bubble.pillWidth();
+        const int longHeight = bubble.pillHeight();
+        std::printf("     short=%dx%d long=%dx%d\n", shortWidth, shortHeight, longWidth, longHeight);
+        check(longHeight > shortHeight * 3 / 2, "long notice wraps onto more lines");
+        check(longWidth <= 300 + 18 * 2 + 2, "wrapped pill stays within the width limit");
+
+        check(bubble.tick(0.2), "sticky bubble keeps ticking");
+        check(bubble.tick(30.0), "sticky bubble never times out");
+        bubble.dismiss();
+        check(!bubble.visible(), "bubble dismissed");
         }
         if (gdiplus) Gdiplus::GdiplusShutdown(token);
     }

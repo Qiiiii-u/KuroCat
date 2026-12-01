@@ -295,6 +295,9 @@ public:
     }
 
     void setClickHandler(ClickHandler handler) { onClick_ = std::move(handler); }
+    // Exposed for the geometry tests: the pill grows with wrapped lines.
+    int pillWidth() const { return widthPx_; }
+    int pillHeight() const { return heightPx_; }
     void setScale(float scale) {
         const float clamped = std::clamp(scale, 0.45f, 2.5f);
         if (std::fabs(clamped - scale_) < 0.001f) return;
@@ -420,49 +423,42 @@ private:
             Gdiplus::FontFamily yahei(L"Microsoft YaHei UI");
             Gdiplus::FontFamily segoe(L"Segoe UI");
             Gdiplus::FontFamily* family = yahei.IsAvailable() ? &yahei : &segoe;
-            font_ = new Gdiplus::Font(family, 14.0f * scale_, Gdiplus::FontStyleBold,
+            font_ = new Gdiplus::Font(family, 16.0f * scale_, Gdiplus::FontStyleBold,
                                       Gdiplus::UnitPixel);
         }
         return font_;
     }
+
+    float padX() const { return 18.0f * scale_; }
+    float padY() const { return 10.0f * scale_; }
+    float maxTextWidth() const { return 300.0f * scale_; }
 
     void measure() {
         if (!font()) return;
         HDC screen = GetDC(nullptr);
         Gdiplus::Graphics probe(screen);
         probe.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
-        Gdiplus::StringFormat format;
-        format.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
 
+        Gdiplus::StringFormat nowrap;
+        nowrap.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+        Gdiplus::RectF natural;
+        probe.MeasureString(text_.c_str(), -1, font(),
+                            Gdiplus::PointF(0.0f, 0.0f), &nowrap, &natural);
+
+        // Long notices wrap onto several lines; nothing is trimmed away.
+        const float textW = std::min(natural.Width, maxTextWidth()) + 1.0f;
+        Gdiplus::StringFormat wrapped;
+        wrapped.SetAlignment(Gdiplus::StringAlignmentNear);
+        wrapped.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         Gdiplus::RectF bounds;
         probe.MeasureString(text_.c_str(), -1, font(),
-                            Gdiplus::PointF(0.0f, 0.0f), &format, &bounds);
-        const float maxWidth = 280.0f * scale_;
-        float textW = bounds.Width;
-        if (textW > maxWidth) {
-            // Trim until it fits, then mark the cut with an ellipsis.
-            std::wstring cut = text_;
-            while (!cut.empty()) {
-                cut.pop_back();
-                const std::wstring candidate = cut + L"\u2026";
-                Gdiplus::RectF fitted;
-                probe.MeasureString(candidate.c_str(), -1, font(),
-                                    Gdiplus::PointF(0.0f, 0.0f), &format, &fitted);
-                if (fitted.Width <= maxWidth) {
-                    text_ = candidate;
-                    textW = fitted.Width;
-                    bounds = fitted;
-                    break;
-                }
-            }
-        }
+                            Gdiplus::RectF(0.0f, 0.0f, textW, 4000.0f), &wrapped, &bounds);
         ReleaseDC(nullptr, screen);
+
         textW_ = textW;
-        textH_ = bounds.Height;
-        const float padX = 16.0f * scale_;
-        const float padY = 8.0f * scale_;
-        widthPx_ = std::max(40, static_cast<int>(std::lround(textW + padX * 2.0f)));
-        heightPx_ = std::max(24, static_cast<int>(std::lround(textH_ + padY * 2.0f)));
+        textH_ = std::max(bounds.Height, natural.Height);
+        widthPx_ = std::max(48, static_cast<int>(std::lround(textW_ + padX() * 2.0f)));
+        heightPx_ = std::max(28, static_cast<int>(std::lround(textH_ + padY() * 2.0f)));
     }
 
     static std::wstring composeText(Kind kind, const std::wstring& detail) {
@@ -507,7 +503,8 @@ private:
         g.Clear(Gdiplus::Color(0, 0, 0, 0));
 
         const float a = std::clamp(progress_, 0.0f, 1.0f);
-        const float radius = static_cast<float>(h) * 0.5f;
+        // A multi-line pill keeps a soft rounded box instead of a full capsule.
+        const float radius = std::min(static_cast<float>(h) * 0.5f, 14.0f * scale_);
         const Gdiplus::RectF rect(0.75f, 0.75f,
                                   static_cast<float>(w) - 1.5f,
                                   static_cast<float>(h) - 1.5f);
@@ -526,11 +523,12 @@ private:
         Gdiplus::SolidBrush textBrush(Gdiplus::Color(
             static_cast<BYTE>(std::lround(255.0f * a)), 255, 255, 255));
         Gdiplus::StringFormat format;
-        format.SetAlignment(Gdiplus::StringAlignmentCenter);
+        format.SetAlignment(Gdiplus::StringAlignmentNear);
         format.SetLineAlignment(Gdiplus::StringAlignmentCenter);
-        format.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
         g.DrawString(text_.c_str(), -1, font(),
-                     Gdiplus::RectF(0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h)),
+                     Gdiplus::RectF(padX(), padY(),
+                                    static_cast<float>(w) - padX() * 2.0f,
+                                    static_cast<float>(h) - padY() * 2.0f),
                      &format, &textBrush);
 
         if (pop < 1.0f) {
