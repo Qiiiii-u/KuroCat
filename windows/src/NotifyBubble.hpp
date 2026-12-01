@@ -586,8 +586,9 @@ private:
             if (x < work.left) x = work.left;
             if (y < work.top) {
                 // The cat is parked against the top edge, so there is no sky above
-                // it: sit the pill on its crown instead of dropping under the chin.
-                y = catTop + 2;
+                // it: let the pill sit on the crown, nudged down a little so it
+                // reads as rising out of the head instead of hanging off the edge.
+                y = catTop + static_cast<int>(std::lround(8.0f * scale_));
                 if (y + heightPx_ > work.bottom) y = std::max(work.top, work.bottom - heightPx_);
             }
         }
