@@ -168,6 +168,48 @@ int main() {
         if (gdiplus) Gdiplus::GdiplusShutdown(token);
     }
 
+    std::printf("== meow ==\n");
+    {
+        std::vector<BYTE> wav;
+        kuro_notify::renderMeow(wav);
+        check(wav.size() > 44, "meow has payload");
+        check(std::memcmp(wav.data(), "RIFF", 4) == 0, "meow is RIFF");
+        check(std::memcmp(wav.data() + 8, "WAVE", 4) == 0, "meow is WAVE");
+
+        const UINT32 declared = (UINT32)wav[40] | ((UINT32)wav[41] << 8) |
+                                ((UINT32)wav[42] << 16) | ((UINT32)wav[43] << 24);
+        check(declared + 44u == wav.size(), "meow data size matches buffer");
+
+        int peak = 0;
+        for (size_t i = 44; i + 1 < wav.size(); i += 2) {
+            const int16_t s = (int16_t)((UINT16)wav[i] | ((UINT16)wav[i + 1] << 8));
+            peak = std::max(peak, std::abs((int)s));
+        }
+        check(peak > 2000, "meow is audible");
+        check(peak < 32767, "meow never clips");
+
+        // Both moods and a moving pitch must show up across many notices.
+        const size_t shortBytes = 44 + (size_t)5292 * 2;   // 0.24 s at 22050 Hz
+        const size_t longBytes = 44 + (size_t)10143 * 2;   // 0.46 s
+        int shortCount = 0;
+        int longCount = 0;
+        bool pitchVaried = false;
+        std::vector<BYTE> previous;
+        for (int i = 0; i < 60; ++i) {
+            std::vector<BYTE> next;
+            kuro_notify::renderMeow(next);
+            if (next.size() == shortBytes) ++shortCount;
+            else if (next.size() == longBytes) ++longCount;
+            if (!previous.empty() && next != previous) pitchVaried = true;
+            previous = next;
+        }
+        std::printf("     short=%d long=%d\n", shortCount, longCount);
+        check(shortCount > 0, "short meow occurs");
+        check(longCount > 0, "drawn-out meow occurs");
+        check(shortCount + longCount == 60, "every meow is one of the two moods");
+        check(pitchVaried, "pitch varies between meows");
+    }
+
     std::printf("\n%s (%d failure%s)\n", g_failures == 0 ? "PASS" : "FAIL",
                 g_failures, g_failures == 1 ? "" : "s");
     return g_failures == 0 ? 0 : 1;

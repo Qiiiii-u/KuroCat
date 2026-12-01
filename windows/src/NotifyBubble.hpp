@@ -31,6 +31,7 @@ using std::min;
 #include <cmath>
 #include <functional>
 #include <mutex>
+#include <random>
 #include <string>
 #include <thread>
 #include <vector>
@@ -656,62 +657,87 @@ private:
 
 // ------------------------------------------------------------------ the meow
 
-// Synthesises the short "meow" used for the audible half of the notice, so the
-// build ships no audio asset at all. Returns false when the mixer is busy —
-// a missed meow must never break the pill.
-inline bool playMeow() {
-    static std::vector<BYTE> wav;
-    if (wav.empty()) {
-        constexpr int sampleRate = 22050;
-        constexpr double duration = 0.30;
-        const int frames = static_cast<int>(sampleRate * duration);
-        const int dataBytes = frames * 2; // 16-bit mono
-        wav.resize(44 + static_cast<size_t>(dataBytes));
-        auto* p = wav.data();
-        auto put32 = [&](size_t off, UINT32 v) {
-            p[off + 0] = (BYTE)(v & 0xFF);
-            p[off + 1] = (BYTE)((v >> 8) & 0xFF);
-            p[off + 2] = (BYTE)((v >> 16) & 0xFF);
-            p[off + 3] = (BYTE)((v >> 24) & 0xFF);
-        };
-        auto put16 = [&](size_t off, UINT16 v) {
-            p[off + 0] = (BYTE)(v & 0xFF);
-            p[off + 1] = (BYTE)((v >> 8) & 0xFF);
-        };
-        const UINT32 dataSize = static_cast<UINT32>(dataBytes);
-        memcpy(p, "RIFF", 4);
-        put32(4, 36 + dataSize);
-        memcpy(p + 8, "WAVEfmt ", 8);
-        put32(16, 16);
-        put16(20, 1);        // PCM
-        put16(22, 1);        // mono
-        put32(24, sampleRate);
-        put32(28, sampleRate * 2);
-        put16(32, 2);
-        put16(34, 16);
-        memcpy(p + 36, "data", 4);
-        put32(40, dataSize);
+// Synthesises one "meow" into `wav`: sometimes a short upward "mrrp", sometimes
+// a drawn-out "meoww" that sags away with a slow vibrato, always at a slightly
+// different pitch so repeats never sound identical. Split out from playMeow so
+// tests can inspect the waveform without making noise.
+inline void renderMeow(std::vector<BYTE>& wav) {
+    static std::mt19937 rng{std::random_device{}()};
+    std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+    std::uniform_real_distribution<float> jitter(0.94f, 1.06f);
 
-        double phase = 0.0;
-        for (int i = 0; i < frames; ++i) {
-            const double t = static_cast<double>(i) / sampleRate;
-            const double u = t / duration;
-            // Pitch rises into the "me-" and falls away on the "-ow".
-            const double f0 = 470.0 + 420.0 * std::sin(u * 3.14159 * 0.85);
-            phase += 2.0 * 3.14159265358979 * f0 / sampleRate;
-            const double env = std::sin(std::min(1.0, u * 6.0) * 1.5707963) *
-                               std::exp(-u * 3.2) *
-                               (1.0 - std::exp(-u * 40.0));
-            double s = 0.62 * std::sin(phase) +
-                       0.24 * std::sin(phase * 2.0) +
-                       0.10 * std::sin(phase * 3.0) +
-                       0.04 * std::sin(phase * 5.0);
-            s *= env * 0.34;
-            const int16_t v = (int16_t)std::clamp(s * 32767.0, -32768.0, 32767.0);
-            p[44 + i * 2 + 0] = (BYTE)(v & 0xFF);
-            p[44 + i * 2 + 1] = (BYTE)((v >> 8) & 0xFF);
+    const bool drawnOut = unit(rng) < 0.38f;
+    const double duration = drawnOut ? 0.46 : 0.24;
+    const double base = (drawnOut ? 405.0 : 495.0) * jitter(rng);
+
+    constexpr int sampleRate = 22050;
+    const int frames = static_cast<int>(sampleRate * duration);
+    const int dataBytes = frames * 2; // 16-bit mono
+    wav.resize(44 + static_cast<size_t>(dataBytes));
+    BYTE* p = wav.data();
+    auto put32 = [&](size_t off, UINT32 v) {
+        p[off + 0] = (BYTE)(v & 0xFF);
+        p[off + 1] = (BYTE)((v >> 8) & 0xFF);
+        p[off + 2] = (BYTE)((v >> 16) & 0xFF);
+        p[off + 3] = (BYTE)((v >> 24) & 0xFF);
+    };
+    auto put16 = [&](size_t off, UINT16 v) {
+        p[off + 0] = (BYTE)(v & 0xFF);
+        p[off + 1] = (BYTE)((v >> 8) & 0xFF);
+    };
+    const UINT32 dataSize = static_cast<UINT32>(dataBytes);
+    memcpy(p, "RIFF", 4);
+    put32(4, 36 + dataSize);
+    memcpy(p + 8, "WAVEfmt ", 8);
+    put32(16, 16);
+    put16(20, 1);        // PCM
+    put16(22, 1);        // mono
+    put32(24, sampleRate);
+    put32(28, sampleRate * 2);
+    put16(32, 2);
+    put16(34, 16);
+    memcpy(p + 36, "data", 4);
+    put32(40, dataSize);
+
+    const double level = drawnOut ? 0.30 : 0.34;
+    double phase = 0.0;
+    for (int i = 0; i < frames; ++i) {
+        const double u = (static_cast<double>(i) / sampleRate) / duration;
+        double f0 = 0.0;
+        double env = 0.0;
+        if (drawnOut) {
+            // Rise into the vowel, then slide down the tail with a slow vibrato.
+            f0 = base * (1.0 + 0.52 * std::sin(std::min(1.0, u * 0.85) * 1.5707963))
+                      * (1.0 - 0.30 * u);
+            f0 *= 1.0 + 0.014 * std::sin(u * 30.0);
+            env = std::sin(std::min(1.0, u * 4.0) * 1.5707963) * std::exp(-u * 2.4);
+        } else {
+            // A quick upward chirp that is over almost as soon as it starts.
+            f0 = base * (1.0 + 0.46 * std::sin(u * 3.14159265));
+            env = std::sin(std::min(1.0, u * 7.0) * 1.5707963) * std::exp(-u * 4.2);
         }
+        env *= 1.0 - std::exp(-u * 40.0); // de-click the attack
+        phase += 2.0 * 3.14159265358979 * f0 / sampleRate;
+        double s = 0.62 * std::sin(phase) +
+                   0.24 * std::sin(phase * 2.0) +
+                   0.10 * std::sin(phase * 3.0) +
+                   0.04 * std::sin(phase * 5.0);
+        s *= env * level;
+        const int16_t v = (int16_t)std::clamp(s * 32767.0, -32768.0, 32767.0);
+        p[44 + i * 2 + 0] = (BYTE)(v & 0xFF);
+        p[44 + i * 2 + 1] = (BYTE)((v >> 8) & 0xFF);
     }
+}
+
+// Plays a freshly synthesised meow, so the build ships no audio asset at all.
+// Returns false when the mixer is busy — a missed meow must never break the pill.
+inline bool playMeow() {
+    // SND_ASYNC keeps playing after this returns, so the buffer must stay alive.
+    // It is refilled for every meow, hence stopping the previous one first:
+    // rewriting the bytes underneath a running playback would click.
+    static std::vector<BYTE> wav;
+    PlaySoundW(nullptr, nullptr, 0);
+    renderMeow(wav);
     return PlaySoundW(reinterpret_cast<LPCWSTR>(wav.data()), nullptr,
                       SND_MEMORY | SND_ASYNC | SND_NODEFAULT) != FALSE;
 }
