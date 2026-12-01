@@ -47,10 +47,11 @@ DSH 插件（Host 侧）→ `127.0.0.1:47311` 短连接 → KuroCat 后台线程
 | 字段 | 说明 |
 |---|---|
 | `v` | 协议版本，当前 1；不认识的版本直接忽略 |
-| `kind` | `turn-end` / `question` / `approval`，其它值忽略 |
+| `kind` | `turn-end` / `question` / `approval` / `clear`，其它值忽略 |
 | `detail` | 具体事文本，可空；猫端最多保留 200 字符 |
 
 - `turn-end` = 非阻塞（4.2 秒停留后淡出）；`question` / `approval` = 阻塞（常驻）。
+- `clear` = 让你把当前常驻气泡关掉：DSH 侧在提问被回答（或取消）、审批被决定时发出，所以人在 DSH 里处理完之后气泡不会继续挂在桌面上。
 - 新消息覆盖旧气泡：直接替换文本并重置动画。
 - KuroCat 未运行时连接被拒，DSH 插件静默忽略（不报错、不排队、不写文件）。
 - **为什么是回环 TCP 而不是命名管道**：本机实测命名管道客户端一律返回 `ERROR_ACCESS_DENIED`（同用户同进程 PowerShell 自连也失败，端点在安全策略里被拒），回环 TCP 正常，且绑定回环不会触发防火墙提示。
@@ -59,8 +60,8 @@ DSH 插件（Host 侧）→ `127.0.0.1:47311` 短连接 → KuroCat 后台线程
 
 一个 DSH bundle 插件（Host 插件，无 UI），安装后常驻，源码在 `dsh-plugin/`：
 
-- 监听 `session/event`，筛选 `turn/end` 与 `approval/asked`（log-only 审计事件，不干预审批流程）。
-- 监听 `user-questions/request`（waterfall），只做旁听：记录问题文本后立刻 `return next()`，绝不占用决策位、不抛错中断提问。
+- 监听 `session/event`，筛选 `turn/end`、`approval/asked` 与 `approval/decided`（后两者是 log-only 审计事件，不干预审批流程）。
+- 监听 `user-questions/request`（waterfall），只做旁听：记录问题文本后立刻 `return next()`，绝不占用决策位、不抛错中断提问；`next()` 结束时（回答或取消）发一条 `clear`。
 - 组装 `detail` 后连回环端口写一行；连接失败静默。
 
 安装方式：本地目录 bundle，用户通过 DSH「插件 → 添加插件」安装（本次不代装）。
@@ -80,7 +81,7 @@ DSH 插件（Host 侧）→ `127.0.0.1:47311` 短连接 → KuroCat 后台线程
 
 照 macOS `drawToastPill` 的样式：深色半透明圆角药丸（`26,26,31 @ 0.88`）、白色半粗体文字、1.6px 描边。描边颜色分场景：结束=蓝 `#3B82F6`、提问=橙 `#F59E0B`、权限=红 `#EF4444`。
 
-字号 16 画布单位（随桌宠缩放），内边距 18 / 10，单行时圆角取半高（胶囊），多行时固定 14 单位（圆角矩形）。
+字号 16 画布单位（随桌宠缩放），内边距 16 / 8，高度按行数乘字体行高计算（不用 MeasureString 自带的 padding，否则上下会多出一条空带），单行时圆角取半高（胶囊），多行时固定 14 单位（圆角矩形）。
 
 动画：淡入 0.18 秒（带极轻微回弹），持续 4.2 秒（阻塞类不淡出），淡出 0.26 秒。
 

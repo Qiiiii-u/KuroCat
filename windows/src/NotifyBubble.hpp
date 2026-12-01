@@ -142,17 +142,25 @@ inline int jsonIntField(const std::string& json, const char* key, int fallback) 
 struct Message {
     Kind kind = Kind::TurnEnd;
     std::wstring detail;
+    // A "clear" notice asks the pet to drop whatever blocking pill is on screen.
+    bool clear = false;
 };
 
-// Parses one pipe payload. Returns false for anything we do not understand, so
-// an older or newer client can never make the cat showing garbage.
+// Parses one payload. Returns false for anything we do not understand, so an
+// older or newer client can never make the cat showing garbage.
 inline bool parseMessage(const std::string& raw, Message& out) {
     if (jsonIntField(raw, "v", 1) != 1) return false;
     const std::string kind = jsonStringField(raw, "kind");
+    if (kind == "clear") {
+        out.clear = true;
+        out.detail.clear();
+        return true;
+    }
     if (kind == "turn-end") out.kind = Kind::TurnEnd;
     else if (kind == "question") out.kind = Kind::Question;
     else if (kind == "approval") out.kind = Kind::Approval;
     else return false;
+    out.clear = false;
     out.detail = fromUtf8(jsonStringField(raw, "detail"));
     if (out.detail.size() > 200) out.detail.resize(200);
     return true;
@@ -429,8 +437,8 @@ private:
         return font_;
     }
 
-    float padX() const { return 18.0f * scale_; }
-    float padY() const { return 10.0f * scale_; }
+    float padX() const { return 16.0f * scale_; }
+    float padY() const { return 8.0f * scale_; }
     float maxTextWidth() const { return 300.0f * scale_; }
 
     void measure() {
@@ -453,10 +461,17 @@ private:
         Gdiplus::RectF bounds;
         probe.MeasureString(text_.c_str(), -1, font(),
                             Gdiplus::RectF(0.0f, 0.0f, textW, 4000.0f), &wrapped, &bounds);
+
+        // MeasureString pads its own result, which used to leave a tall empty
+        // band above and below the words. Derive the height from the line count
+        // and the font's line height instead.
+        const float lineHeight = std::max(1.0f, font()->GetHeight(&probe));
+        const int lines = std::clamp(
+            static_cast<int>(std::lround(bounds.Height / lineHeight)), 1, 12);
         ReleaseDC(nullptr, screen);
 
         textW_ = textW;
-        textH_ = std::max(bounds.Height, natural.Height);
+        textH_ = lines * lineHeight;
         widthPx_ = std::max(48, static_cast<int>(std::lround(textW_ + padX() * 2.0f)));
         heightPx_ = std::max(28, static_cast<int>(std::lround(textH_ + padY() * 2.0f)));
     }

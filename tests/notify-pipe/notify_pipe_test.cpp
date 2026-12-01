@@ -66,6 +66,13 @@ int main() {
               "unknown kind rejected");
         check(!kuro_notify::parseMessage("garbage", msg), "garbage rejected");
 
+        check(kuro_notify::parseMessage(R"({"v":1,"kind":"clear"})", msg),
+              "clear accepted");
+        check(msg.clear, "clear flag set");
+        check(!kuro_notify::parseMessage(R"({"v":1,"kind":"turn-end","detail":"x"})", msg)
+                  || !msg.clear,
+              "non-clear notice has clear unset");
+
         check(kuro_notify::parseMessage(
                   R"({"v":1,"kind":"question","detail":"a \"quoted\" name"})", msg),
               "escaped quotes accepted");
@@ -169,7 +176,7 @@ int main() {
         const int longHeight = bubble.pillHeight();
         std::printf("     short=%dx%d long=%dx%d\n", shortWidth, shortHeight, longWidth, longHeight);
         check(longHeight > shortHeight * 3 / 2, "long notice wraps onto more lines");
-        check(longWidth <= 300 + 18 * 2 + 2, "wrapped pill stays within the width limit");
+        check(longWidth <= 300 + 16 * 2 + 2, "wrapped pill stays within the width limit");
 
         check(bubble.tick(0.2), "sticky bubble keeps ticking");
         check(bubble.tick(30.0), "sticky bubble never times out");

@@ -4788,14 +4788,20 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
         case WM_DSH_NOTIFY: {
             auto* msg = reinterpret_cast<kuro_notify::Message*>(lParam);
-            if (app && msg && app->settings.dshNotify
-                && app->isVisible && !app->hiddenByFullscreen) {
-                app->notifyBubble.setScale(app->settings.scale);
-                app->notifyBubble.setAnchor(app->hwnd);
-                app->notifyBubble.show(msg->kind, msg->detail);
-                app->physics.triggerNotifyNudge();
-                kuro_notify::playMeow();
-                SetTimer(hwnd, TIMER_NOTIFY, 16, nullptr);
+            if (app && msg) {
+                if (msg->clear) {
+                    // The question or approval behind the pill was settled in DSH.
+                    app->notifyBubble.dismiss();
+                    KillTimer(hwnd, TIMER_NOTIFY);
+                } else if (app->settings.dshNotify
+                           && app->isVisible && !app->hiddenByFullscreen) {
+                    app->notifyBubble.setScale(app->settings.scale);
+                    app->notifyBubble.setAnchor(app->hwnd);
+                    app->notifyBubble.show(msg->kind, msg->detail);
+                    app->physics.triggerNotifyNudge();
+                    kuro_notify::playMeow();
+                    SetTimer(hwnd, TIMER_NOTIFY, 16, nullptr);
+                }
             }
             delete msg;
             return 0;

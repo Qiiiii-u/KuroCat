@@ -113,6 +113,9 @@ export function apply(ctx) {
         send({ v: 1, kind: 'turn-end', detail: lastAssistantSnippet(session) })
       } else if (event?.type === 'approval/asked') {
         send({ v: 1, kind: 'approval', detail: approvalSnippet(event) })
+      } else if (event?.type === 'approval/decided') {
+        // Decided in DSH: drop the blocking pill instead of leaving it up.
+        send({ v: 1, kind: 'clear' })
       }
     } catch {
       /* a notice must never break the turn */
@@ -128,6 +131,13 @@ export function apply(ctx) {
     } catch {
       /* ignore */
     }
-    return next()
+    // Once the human answers — or the ask is cancelled — the pill has done its
+    // job, so ask the pet to drop it instead of leaving it on screen.
+    const settled = next()
+    Promise.resolve(settled).then(
+      () => send({ v: 1, kind: 'clear' }),
+      () => send({ v: 1, kind: 'clear' }),
+    )
+    return settled
   })
 }
