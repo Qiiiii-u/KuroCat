@@ -1,42 +1,41 @@
-<div align="center">
-
-# 🐱 KuroCat
-
-**超轻量级全状态键鼠桌面萌猫 · 原生跨平台 (macOS / Windows / Linux / 统信 UOS)**
-
-<p>
-  <a href="https://github.com/chanke17/KuroCat/releases/latest"><img src="https://img.shields.io/github/v/release/chanke17/KuroCat?style=flat-square&color=1f6feb&label=Release" alt="Latest Release"/></a>
-  <a href="https://github.com/chanke17/KuroCat/releases"><img src="https://img.shields.io/github/downloads/chanke17/KuroCat/total?style=flat-square&color=2ea44f&label=Downloads" alt="Total Downloads"/></a>
-  <a href="https://github.com/chanke17/KuroCat/stargazers"><img src="https://img.shields.io/github/stars/chanke17/KuroCat?style=flat-square&color=e3b341&label=Stars" alt="GitHub Stars"/></a>
-  <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20UOS-555555?style=flat-square" alt="Platforms"/>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/chanke17/KuroCat?style=flat-square&color=8957e5" alt="MIT License"/></a>
-  <a href="https://signpath.io/"><img src="https://img.shields.io/badge/Code%20Signing-SignPath.io-0098ff?style=flat-square" alt="Code Signing by SignPath.io"/></a>
+<p align="center">
+  <img src="assets/readme/hero-zh.svg" width="100%" alt="KuroCat：一只陪你打字、玩鼠标、打游戏的原生小黑猫。支持 macOS、Windows、Linux / 统信 UOS。">
 </p>
 
-<p>
-  <a href="README.md">English</a> | <b>简体中文</b> | <a href="README.ru.md">Русский</a> ·
-  <a href="https://kurocat.cc/">🌐 官方首页（网页试玩）</a> ·
-  <a href="https://workshop.kurocat.cc/">🎨 皮肤工坊 &amp; 广场</a> ·
-  <a href="https://kurocat.cc/obs-guide/">🎥 OBS 直播指南</a> ·
-  <a href="https://github.com/chanke17/KuroCat/releases/latest">⬇️ GitHub 下载</a> ·
-  <a href="https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L">⚡ 国内高速下载</a>
+<p align="center">
+  <a href="https://github.com/chanke17/KuroCat/releases/latest"><img src="https://img.shields.io/github/v/release/chanke17/KuroCat?style=flat-square&color=16161A&label=Release" alt="Latest Release"/></a>
+  <a href="https://github.com/chanke17/KuroCat/releases"><img src="https://img.shields.io/github/downloads/chanke17/KuroCat/total?style=flat-square&color=16161A&label=Downloads" alt="Total Downloads"/></a>
+  <a href="https://github.com/chanke17/KuroCat/stargazers"><img src="https://img.shields.io/github/stars/chanke17/KuroCat?style=flat-square&color=16161A&label=Stars" alt="GitHub Stars"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/chanke17/KuroCat?style=flat-square&color=16161A" alt="MIT License"/></a>
+  <a href="https://signpath.io/"><img src="https://img.shields.io/badge/Code%20Signing-SignPath.io-16161A?style=flat-square" alt="Code Signing by SignPath.io"/></a>
 </p>
 
-<p>
-  <img src="assets/demo_typing.gif" width="265" alt="敲键盘打字"/>
-  <img src="assets/demo_hunting.gif" width="265" alt="快速晃鼠标捕猎大圆眼"/>
-  <img src="assets/demo_combo.gif" width="265" alt="边打字边拖鼠标 + 3键用脚按"/>
+<p align="center">
+  <a href="README.md">English</a> · <b>简体中文</b> · <a href="README.ru.md">Русский</a>
+  <br/>
+  <a href="https://github.com/chanke17/KuroCat/releases/latest"><b>GitHub 下载</b></a> ·
+  <a href="https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L">国内高速下载</a> ·
+  <a href="https://kurocat.cc/">官网试玩</a> ·
+  <a href="https://workshop.kurocat.cc/">皮肤工坊</a> ·
+  <a href="https://kurocat.cc/obs-guide/">OBS 直播指南</a>
 </p>
 
-<sub>Native macOS (Swift + CoreGraphics + IOHIDManager) · Windows (C++17 + GDI+ + Raw Input) · Linux / 统信 UOS (C++17 + GTK3/Cairo + XInput2/evdev)</sub>
+<br/>
 
-</div>
+<p align="center">
+  <img src="assets/demo_typing.gif" width="32%" alt="你敲哪个键，小猫就按哪个键，按下的键会弹出键帽"/>
+  <img src="assets/demo_hunting.gif" width="32%" alt="快速晃动鼠标，小猫进入捕猎模式，瞳孔变成大圆眼"/>
+  <img src="assets/demo_combo.gif" width="32%" alt="边打字边拖鼠标，第 3 个键用后脚按"/>
+</p>
+<p align="center"><sub><b>打字</b>：你按什么它按什么 &nbsp;·&nbsp; <b>捕猎</b>：晃鼠标触发大圆眼 &nbsp;·&nbsp; <b>连招</b>：3 个键就抬后脚</sub></p>
 
 ---
 
-## 💡 为什么选择 KuroCat？
+KuroCat 是一只蹲在桌面上、守着小键盘和鼠标的小黑猫。它会**实时复刻你双手的动作**：单键、组合键、鼠标移动，全屏游戏里也一样。三端都是原生应用，所以体积小、占用低、数据不出本机。主播可以把它当作透明的 OBS 叠加层，其他人就当有只猫陪着。
 
-| 对比维度 | 🐱 KuroCat | 传统 Electron / Web 桌宠 |
+## 为什么选择 KuroCat
+
+| | KuroCat | 传统 Electron / Web 桌宠 |
 | :--- | :--- | :--- |
 | **安装包体积** | **~802 KB**（Windows 单文件零依赖） | 80 MB ~ 150 MB+（捆绑 Chromium） |
 | **内存 / CPU 占用** | 原生 Swift / C++17，空闲自适应降帧至 10fps | 常驻渲染进程，内存占用高 |
@@ -45,30 +44,31 @@
 | **皮肤与生态** | 在线 [2.5D 皮肤工坊](https://workshop.kurocat.cc/) + [AI MCP Server](mcp/README.md) | 改图门槛高，需手动替换资源 |
 | **隐私安全** | **100% 本地内存实时处理**，绝不记录按键与写日志 | 闭源软件难以审计 |
 
----
+## 工作原理
 
-## ✨ 核心特性
+<p align="center">
+  <img src="assets/readme/how-it-works-zh.svg" width="100%" alt="KuroCat 在各平台读取硬件级输入（macOS 用 IOHIDManager + CGEventTap，Windows 用 Raw Input，Linux 用 XInput2 + evdev），再由原生渲染器（CoreGraphics、GDI+、GTK3/Cairo）绘制到透明叠加窗口，全程只在本地内存处理。">
+</p>
 
-- **🎮 打字 & 游戏全状态捕获（真全键无冲 NKRO）**
-  - **macOS**：双层 `IOHIDManager`（内核 HID 硬件层）+ `CGEventTap`，不受中英文输入法干扰，完整支持 `WASD` 长按、组合键、独立修饰键（`⌘ / ⇧ / ⌥ / ⌃ / Fn`）、方向键与 `F1–F12`。
-  - **Windows**：原生 `Raw Input API (RIDEV_INPUTSINK)` 硬件扫描码监听，支持 DirectX/Vulkan 游戏内按键与锁视角鼠标微动。
-  - **Linux & 统信 UOS / 麒麟**：双层 `XInput2` + 内核 `evdev`，**UOS / Deepin / Ubuntu X11 下双击即用、免 `sudo`**；纯 Wayland 加入 `input` 组即可开启硬件级监听。
-- **🌀 2.5D 球面转头 & 捕猎大圆眼**
-  - 猫头、双耳、双眼与胡须随鼠标光标产生真实的 2.5D 透视转头；键盘与鼠标 180° 朝向小猫摆放，左手键盘右手鼠标自然不交叉。
-  - 快速晃动鼠标触发**捕猎模式**：瞳孔扩张为超大圆润黑瞳 + 白色高光，身子压低伏击、尾巴加快抽动。
-- **🐾 趣味交互彩蛋**
-  - **3 键「用脚按」 & 4 键「用尾巴按」**：同时按下第 3、第 4 个键时，小猫会翘起后脚或甩出尾巴去按！
-  - **键盘跑马灯流光**：彗星追光沿键盘对角线扫过，按键越多速度越快、尾迹越长，色相每圈轮转（可在右键菜单单独开关）。
-  - **摸头互动 & 打瞌睡**：轻撸猫头触发惬意闭眼 `— —` 与微光粒子，闲置久了自动打瞌睡冒 `z`。
-  - **游戏防误触穿透 & 开机自启**：透明区域自动穿透，支持「完全鼠标穿透」、开机自启与自动更新检测。
-- **🎨 皮肤工坊、多配色 & 统计**
-  - 内置多款原生皮肤（经典小黑猫 / 挖煤暹罗猫 / 美短 / 橘白猫 / 狸花猫），支持导入社区 `.kurocat` 皮肤与 `.kurokb` 键盘。
-  - 3 套键盘配色、6+ 种瞳色、5 档尺寸缩放，自带今日击键数与实时 KPM 统计。
-- **🌍 三种界面语言**：简体中文 / English / Русский，三端均可在「设置 → 语言」中切换。
-- **🔐 自动更新校验**：应用内更新只安装 SHA-256 与 GitHub Release 公布值一致的安装包（国内镜像仅作为更快的下载源）。
+- **macOS**：双层 `IOHIDManager`（内核 HID 硬件层）+ `CGEventTap`，不受中英文输入法干扰，完整支持 `WASD` 长按、组合键、独立修饰键（`⌘ ⇧ ⌥ ⌃ Fn`）、方向键与 `F1–F12`。
+- **Windows**：原生 `Raw Input API (RIDEV_INPUTSINK)` 硬件扫描码监听，支持 DirectX / Vulkan 游戏内按键与锁视角鼠标微动。
+- **Linux & 统信 UOS / 麒麟**：双层 `XInput2` + 内核 `evdev`，**UOS / Deepin / Ubuntu X11 下双击即用、免 `sudo`**；纯 Wayland 加入 `input` 组即可开启硬件级监听。
+
+## 它能做什么
+
+- **2.5D 球面转头**：猫头、双耳、双眼与胡须随鼠标光标做真实透视转头；键盘与鼠标朝向小猫摆放，左手键盘右手鼠标自然不交叉。
+- **捕猎模式**：快速晃动鼠标，瞳孔扩张为超大圆润黑瞳 + 白色高光，身子压低伏击、尾巴加快抽动。
+- **用脚按 & 用尾巴按**：同时按下 3 个键时小猫翘起后脚去按，4 个键时甩出尾巴。
+- **键盘跑马灯**：彗星追光沿键盘对角线扫过，按键越多速度越快、尾迹越长，色相每圈轮转（可单独开关）。
+- **机械键盘**：立体键帽，按下时键帽顶面下沉；可选机械轴音效（红轴 / 茶轴 / 青轴，默认关闭），音量可在「设置 → 互动」中调节。
+- **摸头 & 打瞌睡**：轻撸猫头触发惬意闭眼 `— —` 与微光粒子，闲置久了自动打瞌睡冒 `z`。
+- **鼠标穿透**：透明区域自动穿透，支持「完全鼠标穿透」防游戏误触，以及开机自启。
+- **皮肤与统计**：内置经典小黑猫 / 挖煤暹罗猫 / 美短 / 橘白猫 / 狸花猫，支持导入社区 `.kurocat` 皮肤与 `.kurokb` 键盘；3 套键盘配色、6+ 种瞳色、5 档尺寸，自带今日击键数与实时 KPM。
+- **三种界面语言**：简体中文 / English / Русский，三端均可在「设置 → 语言」中切换。
+- **自动更新校验**：应用内更新只安装 SHA-256 与 GitHub Release 公布值一致的安装包（国内镜像仅作为更快的下载源）。
 
 <details>
-<summary><b>🖼️ 查看内置皮肤 6 态效果预览（点击展开）</b></summary>
+<summary><b>内置皮肤 6 态预览</b></summary>
 <br/>
 
 | 经典小黑猫 | 挖煤暹罗猫 |
@@ -87,11 +87,11 @@
 
 ---
 
-## 📦 快速安装与使用
+## 快速安装与使用
 
 前往 **[GitHub Releases](https://github.com/chanke17/KuroCat/releases/latest)**（或 [国内高速直链](https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L)）下载对应平台安装包：
 
-### 🍎 macOS (Apple Silicon & Intel 通用 · macOS 11+)
+### macOS (Apple Silicon & Intel 通用 · macOS 11+)
 1. 下载 `KuroCat-macOS-universal.zip` 解压，将 `KuroCat.app` 拖入「应用程序」打开（常驻顶部菜单栏，不占 Dock）。
 2. 首次使用按底部提示前往 **系统设置 → 隐私与安全性 → 输入监控** 勾选 `KuroCat`，在菜单栏点「重启 KuroCat」即可。
 3. 开启「完全鼠标穿透」后，可通过菜单栏图标或 **按住 `⌥ Option` 右键/拖动小猫**。
@@ -107,7 +107,7 @@ open KuroCat.app
 
 </details>
 
-### 🪟 Windows (Windows 7 SP1 / 8 / 10 / 11 x64)
+### Windows (Windows 7 SP1 / 8 / 10 / 11 x64)
 1. 下载单文件 `KuroCat-Windows-x64.exe`（约 **802 KB**，零运行时依赖），双击即用，常驻右下角系统托盘。
 2. 开启「完全鼠标穿透」后可通过以下任意方式操作：
    - 全局快捷键 **`Ctrl + Alt + Shift + P`** 一键切换穿透；
@@ -131,7 +131,7 @@ cmake -B build && cmake --build build --config Release
 
 </details>
 
-### 🐧 Linux & 统信 UOS / 银河麒麟 (x86_64 & ARM64)
+### Linux & 统信 UOS / 银河麒麟 (x86_64 & ARM64)
 支持 **Ubuntu 20.04+ / Debian 11+ / Deepin / 统信 UOS / 银河麒麟 / Arch / Fedora**：
 
 1. **免密码安装（推荐 UOS / 麒麟）**：下载 `KuroCat-Linux-x86_64.tar.gz` 或 `KuroCat-Linux-arm64.tar.gz` 解压，执行 `bash install.sh`（安装至 `~/.local`，无需 sudo；卸载执行 `bash uninstall.sh`）。
@@ -158,7 +158,7 @@ cmake -B build && cmake --build build --config Release
 
 ---
 
-## 🌐 生态与工具
+## 生态与工具
 
 | 项目 / 入口 | 链接 | 说明 |
 | :--- | :--- | :--- |
@@ -167,10 +167,17 @@ cmake -B build && cmake --build build --config Release
 | **OBS 直播配置指南** | [kurocat.cc/obs-guide](https://kurocat.cc/obs-guide/) | OBS 透明捕获 / `#00FF00` 绿幕抠像、抖音直播伴侣、B 站直播姬教程 |
 | **KuroCat MCP Server** | [mcp/README.md](mcp/README.md) | 零依赖 Node.js MCP Server：让 Claude / Cursor / Antigravity 直接 AI 捏猫与安装皮肤 |
 | **皮肤格式规范** | [中文](docs/skin-format.md) · [English](docs/skin-format.en.md) · [Русский](docs/skin-format.ru.md) | `.kurocat` v1 完整字段规范与坐标图解 |
+| **鸿蒙 PC 移植版**（社区） | [544138272/kurocatforharmonyos](https://github.com/544138272/kurocatforharmonyos) | 由 @544138272 维护的社区移植版，已同步最新版并支持皮肤广场拖入加载。因权限较多未上架官方市场，可通过 DevEco Studio 或小白调试助手安装；受系统限制 Dock 栏图标无法隐藏 |
 
 ---
 
-## 🤝 参与贡献
+## 代码签名政策（Code signing policy）
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).（由 SignPath.io 免费提供代码签名，证书由 SignPath Foundation 颁发。）签名范围、团队角色与隐私政策见 [代码签名政策](docs/CODE_SIGNING_POLICY.md#代码签名政策)。
+
+---
+
+## 参与贡献
 
 - **投稿皮肤 / 键盘**：前往 [KuroCat-Workshop](https://github.com/chanke17/KuroCat-Workshop) 提交 PR，即可上线到 [皮肤广场](https://workshop.kurocat.cc/) 供所有玩家一键下载。
 - **代码与问题反馈**：欢迎提交 [Issue](https://github.com/chanke17/KuroCat/issues) 或 Pull Request 改进三端体验。
@@ -194,14 +201,20 @@ KuroCat/
 
 ---
 
-## 🔒 隐私与代码签名
+## 隐私与代码签名
 
 - **隐私承诺**：KuroCat 的所有键鼠硬件信号**仅在本地内存实时驱动桌宠动画与计数**，**绝不记录按键内容、绝不写日志**；除检查更新外无任何联网行为，源码完全开源可审计。
 - **Code Signing Policy**：Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
   - **Committers & Reviewers**: Project maintainers of `chanke17/KuroCat` (reproducibly built via GitHub Actions).
   - **Approvers**: Repository owner (`chanke17`).
 
-## ⭐ Star History
+## 赞赏支持
+
+如果 KuroCat 给你的日常带来了一点快乐，欢迎微信扫码赞赏，支持它继续更新。感谢你的支持！
+
+<img src="homepage/assets/kurocat_reward.png" alt="微信赞赏码" width="260" />
+
+## Star History
 
 <a href="https://star-history.com/#chanke17/KuroCat&Date">
  <picture>
@@ -211,6 +224,6 @@ KuroCat/
  </picture>
 </a>
 
-## 📄 License
+## License
 
 Released under the [MIT License](LICENSE).

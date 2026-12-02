@@ -3,8 +3,13 @@
 
     python3 scripts/homepage/build.py
 
-Inputs (this folder): template.html, zh.json, en.json, release.json
-Outputs: homepage/index.html, homepage/en/index.html
+Inputs (this folder): template.html, zh.json, en.json, release.json,
+        fonts/ZCOOLKuaiLe-Regular.ttf, ../../homepage/assets/skins/index.json
+Outputs: homepage/index.html, homepage/en/index.html,
+         homepage/assets/fonts/zcool-kuaile-subset.woff2 (only the glyphs the headlines use)
+
+The skin wall comes from homepage/assets/skins/index.json; refresh it (and the images) with
+`node scripts/homepage/render-skins.mjs` whenever the workshop gains skins.
 
 Update release.json when a new version ships; the download links, sizes,
 checksums and JSON-LD version all come from it. The FAQ list in each language
@@ -41,13 +46,14 @@ def asset_hash():
     """Cache-busting key: changes whenever any shipped script, style or skin bundle changes."""
     h = hashlib.sha1()
     home = ROOT / "homepage"
-    for name in ("site.css", "site.js", "keyboard3d.js", "pet/spec.js", "pet/renderer.js", "pet/web-pet.js", "pet/skins.json"):
+    for name in ("site.css", "site.js", "pet/spec.js", "pet/renderer.js", "pet/web-pet.js", "pet/skins.json",
+                 "assets/skins/index.json"):
         h.update((home / name).read_bytes())
     return h.hexdigest()[:10]
 
 
 def release_values(rel):
-    v = {"version": rel["version"], "tag": rel["tag"], "mirror": rel["mirror"], "build": asset_hash()}
+    v = {"version": rel["version"], "tag": rel["tag"], "date": rel["date"], "mirror": rel["mirror"], "build": asset_hash()}
     for short, key in ASSET_KEYS.items():
         a = rel["assets"][key]
         v[f"{short}_file"] = a["file"]
@@ -71,6 +77,64 @@ def faq_html(items):
     return "\n".join(out)
 
 
+WORKSHOP_PLAZA = "https://workshop.kurocat.cc/#plaza"
+# Every string the page sets in the display face: headlines, pills, buttons, card titles of the
+# download panel and the footer headings. Body copy stays on the system stack.
+DISPLAY_KEYS = ("hero_h_a", "hero_h_b", "free", "ribbon", "s1_t", "s2_t", "s3_t", "s4_t", "s5_t",
+                "skins_h", "dl_h", "faq_h", "close_h", "nav_skins", "nav_workshop", "hero_try", "hero_dl",
+                "s5_link", "skins_ws", "skins_plaza", "dl_cn", "lin_tar", "close_dl", "mac_t", "win_t",
+                "lin_t", "modes_h", "mode_gamepad", "mode_tablet", "mode_music", "foot_c1", "foot_c2", "foot_c3", "foot_c4", "rw_t")
+
+
+def skins_manifest():
+    return json.loads((ROOT / "homepage" / "assets" / "skins" / "index.json").read_text(encoding="utf-8"))["skins"]
+
+
+def wall_html(lang, d, skins):
+    out = []
+    for s in skins:
+        title = s.get("titleEn") if lang == "en" and s.get("titleEn") else s["title"]
+        tag = f'<span class="card-tag">{html.escape(d["wall_official"])}</span>' if s["official"] else ""
+        alt = d["wall_alt"].replace("{t}", title)
+        out.append(
+            f'          <li class="card" style="--body:{html.escape(s["body"])}">'
+            f'<a href="{WORKSHOP_PLAZA}" target="_blank" rel="noopener">'
+            f'<img src="{d["base"]}assets/skins/{s["id"]}.webp" width="{s["w"]}" height="{s["h"]}" alt="{html.escape(alt)}" loading="lazy" decoding="async" />'
+            f'<span class="card-cap"><span class="card-t">{html.escape(title)}</span>'
+            f'<span class="card-a">{html.escape(s["author"])}</span>{tag}</span></a></li>'
+        )
+    return "\n".join(out)
+
+
+def subset_display_font():
+    """Cut ZCOOL KuaiLe down to the glyphs the Chinese headlines use (about 20 KB instead of 1.5 MB)."""
+    src = HERE / "fonts" / "ZCOOLKuaiLe-Regular.ttf"
+    dst = ROOT / "homepage" / "assets" / "fonts" / "zcool-kuaile-subset.woff2"
+    text = set("0123456789")
+    for lang in ("zh", "en"):
+        d = json.loads((HERE / f"{lang}.json").read_text(encoding="utf-8"))
+        for k in DISPLAY_KEYS:
+            text.update(ch for ch in strip_tags(d[k]) if ord(ch) > 0x2E7F)
+        text.update(ch for ch in d["js"]["dl_for"] if ord(ch) > 0x2E7F)
+    try:
+        from fontTools import subset
+    except ImportError:
+        if dst.exists():
+            print("fontTools missing; keeping the existing display-font subset")
+            return
+        sys.exit("pip install fonttools brotli  (needed once to subset the Chinese display font)")
+    opts = subset.Options()
+    opts.flavor = "woff2"
+    opts.layout_features = ["*"]
+    font = subset.load_font(str(src), opts)
+    sub = subset.Subsetter(opts)
+    sub.populate(text="".join(sorted(text)))
+    sub.subset(font)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    subset.save_font(font, str(dst), opts)
+    print(f"wrote {dst.relative_to(ROOT)} ({dst.stat().st_size // 1024} KB, {len(text)} glyphs)")
+
+
 def jsonld(lang, d, v):
     zh = lang == "zh"
     graph = [
@@ -91,7 +155,7 @@ def jsonld(lang, d, v):
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "macOS 11+, Windows 7 SP1, Windows 8, Windows 10, Windows 11, Linux, UnionTech UOS 20, Kylin V10",
             "softwareVersion": v["version"],
-            "dateModified": "2026-11-26",
+            "dateModified": v["date"],
             "fileSize": v["win_size"].replace(" ", ""),
             "license": "https://opensource.org/licenses/MIT",
             "isAccessibleForFree": True,
@@ -107,7 +171,7 @@ def jsonld(lang, d, v):
                 "https://kurocat.cc/assets/preview_black.jpg",
                 "https://kurocat.cc/assets/preview_orangeWhite.jpg",
             ],
-            "featureList": [strip_tags(d[k]) for k in ("s1_t", "s2_t", "s3_t", "s4_t", "s5_t", "native_h", "skins_h")],
+            "featureList": [strip_tags(d[k]) for k in ("s1_t", "s2_t", "s3_t", "s4_t", "modes_h", "s5_t", "skins_h")],
             "description": d["meta_desc"],
             "inLanguage": d["html_lang"],
             "author": {"@id": "https://kurocat.cc/#creator"},
@@ -131,7 +195,16 @@ def render(lang):
     rel = json.loads((HERE / "release.json").read_text(encoding="utf-8"))
     v = release_values(rel)
     values = {**v, **{k: val for k, val in d.items() if isinstance(val, str)}}
+    if lang == "zh":
+        # Headlines keep words whole (word-break: keep-all); let them wrap after each comma.
+        for k in DISPLAY_KEYS:
+            if k == "ribbon":  # SVG text, no <wbr> there
+                continue
+            values[k] = values[k].replace("，", "，<wbr>")
     values["@faq_html"] = faq_html(d["faq"])
+    skins = skins_manifest()
+    values["@wall_html"] = wall_html(lang, d, skins)
+    values["wall_sub"] = d["wall_sub"].replace("{n}", str(len(skins)))
     values["@jsonld"] = jsonld(lang, d, v)
     values["@i18n_js"] = json.dumps(d["js"], ensure_ascii=False).replace("</", "<\\/")
 
@@ -154,5 +227,6 @@ def render(lang):
 
 
 if __name__ == "__main__":
+    subset_display_font()
     for lang in ("zh", "en"):
         render(lang)

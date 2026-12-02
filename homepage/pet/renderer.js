@@ -179,6 +179,7 @@
   const WHITE_OUTLINE_W = 1.8;
   const WHITE_OUTLINE_CSS = 'rgba(255,255,255,0.96)';
   let stateWhiteOutline = false;
+  let stateEyeScale = 1; // optional bigger eyes (homepage passes eyeScale)
 
   function tailCurve(seatX, seatY, state, skin) {
     const p = state.tailPhase || 0;
@@ -1787,7 +1788,7 @@
 
     ctx.save();
     ctx.translate(proj.x, proj.y);
-    ctx.scale(fx, fy);
+    ctx.scale(fx * stateEyeScale, fy * stateEyeScale);
 
     // Mode 0: Dizzy spinning spiral eyes (@ @) — appear AFTER initial golden stars warning (>0.28)
     const dizzy = clamp(state.dizzyIntensity || 0, 0, 1);
@@ -6382,7 +6383,7 @@
     if (wantDrag) {
       state._dizzyTimer = 0;
       state._fastMouseDuration = 0;
-    } else if ((state._dizzyTimer || 0) <= 0 && (state.huntIntensity || 0) > 0.42 && pose !== 'hunt') {
+    } else if ((state._dizzyTimer || 0) <= 0 && (state.huntLocked ? (state.shakeHunt || 0) : (state.huntIntensity || 0)) > 0.42 && pose !== 'hunt') {
       state._fastMouseDuration = (state._fastMouseDuration || 0) + dt;
       if (state._fastMouseDuration >= 3.6) {
         state._dizzyTimer = 5.5;
@@ -6415,26 +6416,9 @@
     state.lieIntensity = clamp(liV, 0, 1);
     state.lieIntensityVel = liVel;
 
-    if (pose === 'yawn') {
-      state.yawnAmount = lerpNum(state.yawnAmount || 0, 0.92, Math.min(1, dt * 8));
-    } else {
-      if (!wantDrag && state.dizzyIntensity < 0.15 && sleepVal > 0.28 && sleepVal < 0.65 && !state._yawnedThisNap) {
-        state._yawnTimer = 2.0;
-        state._yawnedThisNap = true;
-      }
-      if (sleepVal < 0.12) state._yawnedThisNap = false;
-      if ((state._yawnTimer || 0) > 0) {
-        state._yawnTimer = Math.max(0, state._yawnTimer - dt);
-        const elapsed = 2.0 - state._yawnTimer;
-        let yv = 0;
-        if (elapsed < 0.65) yv = smoothstep(0, 0.65, elapsed);
-        else if (elapsed < 1.55) yv = 1.0;
-        else yv = 1.0 - smoothstep(1.55, 2.0, elapsed);
-        state.yawnAmount = yv;
-      } else {
-        state.yawnAmount = lerpNum(state.yawnAmount || 0, 0, Math.min(1, dt * 10));
-      }
-    }
+    // The open-mouth yawn was retired (users found it off-putting); keep the field at rest.
+    state.yawnAmount = 0;
+    state._yawnTimer = 0;
 
     // 4-key tail typing + playful tail hover flick springs
     const tailTypeTarget = (!wantDrag && state.dizzyIntensity < 0.25 && state.lieIntensity < 0.35)
@@ -7187,11 +7171,363 @@
     return { seatX, seatY, headCenter, decoAnchors };
   }
 
+  // Generated from Sources/CatPhysics.swift KuroRig.gamepadShapes: [fill, whiteOutline, layoutMask, path]
+  const GAMEPAD_SHAPES = [["#535866",false,7,[[-29.0,-19.6,11.0,5.0]]],["#535866",false,7,[[18.0,-19.6,11.0,5.0]]],["#272A32",false,4,[[-39.0,-18.0],[39.0,-18.0],[42.0,-18.0,42.0,-18.0,42.0,-15.0],[42.0,-13.0],[42.0,-10.0,42.0,-10.0,39.0,-10.0],[-39.0,-10.0],[-42.0,-10.0,-42.0,-10.0,-42.0,-13.0],[-42.0,-15.0],[-42.0,-18.0,-42.0,-18.0,-39.0,-18.0]]],["#7F8595",false,4,[[-36.6,-16.9],[36.6,-16.9],[37.0,-16.9,37.0,-16.9,37.0,-16.5],[37.0,-16.5],[37.0,-16.1,37.0,-16.1,36.6,-16.1],[-36.6,-16.1],[-37.0,-16.1,-37.0,-16.1,-37.0,-16.5],[-37.0,-16.5],[-37.0,-16.9,-37.0,-16.9,-36.6,-16.9]]],["#414552",true,5,[[-44.0,-25.0],[-32.0,-25.0],[-29.0,-25.0,-29.0,-25.0,-29.0,-22.0],[-29.0,-15.0],[-29.0,-12.0,-29.0,-12.0,-32.0,-12.0],[-44.0,-12.0],[-47.0,-12.0,-47.0,-12.0,-47.0,-15.0],[-47.0,-22.0],[-47.0,-25.0,-47.0,-25.0,-44.0,-25.0]]],["#414552",true,5,[[44.0,-25.0],[32.0,-25.0],[29.0,-25.0,29.0,-25.0,29.0,-22.0],[29.0,-15.0],[29.0,-12.0,29.0,-12.0,32.0,-12.0],[44.0,-12.0],[47.0,-12.0,47.0,-12.0,47.0,-15.0],[47.0,-22.0],[47.0,-25.0,47.0,-25.0,44.0,-25.0]]],["#393D46",true,2,[[-44.0,-25.0],[-34.0,-25.0],[-29.0,-25.0,-29.0,-25.0,-29.0,-20.0],[-29.0,-17.0],[-29.0,-12.0,-29.0,-12.0,-34.0,-12.0],[-44.0,-12.0],[-49.0,-12.0,-49.0,-12.0,-49.0,-17.0],[-49.0,-20.0],[-49.0,-25.0,-49.0,-25.0,-44.0,-25.0]]],["#393D46",true,2,[[44.0,-25.0],[34.0,-25.0],[29.0,-25.0,29.0,-25.0,29.0,-20.0],[29.0,-17.0],[29.0,-12.0,29.0,-12.0,34.0,-12.0],[44.0,-12.0],[49.0,-12.0,49.0,-12.0,49.0,-17.0],[49.0,-20.0],[49.0,-25.0,49.0,-25.0,44.0,-25.0]]],["#656C7D",false,3,[[-46.0,-20.4],[-30.0,-20.4],[-27.0,-20.4,-27.0,-20.4,-27.0,-17.4],[-27.0,-13.4],[-27.0,-10.4,-27.0,-10.4,-30.0,-10.4],[-46.0,-10.4],[-49.0,-10.4,-49.0,-10.4,-49.0,-13.4],[-49.0,-17.4],[-49.0,-20.4,-49.0,-20.4,-46.0,-20.4]]],["#656C7D",false,3,[[46.0,-20.4],[30.0,-20.4],[27.0,-20.4,27.0,-20.4,27.0,-17.4],[27.0,-13.4],[27.0,-10.4,27.0,-10.4,30.0,-10.4],[46.0,-10.4],[49.0,-10.4,49.0,-10.4,49.0,-13.4],[49.0,-17.4],[49.0,-20.4,49.0,-20.4,46.0,-20.4]]],["#454B57",false,4,[[-46.0,-20.4],[-30.0,-20.4],[-27.0,-20.4,-27.0,-20.4,-27.0,-17.4],[-27.0,-13.4],[-27.0,-10.4,-27.0,-10.4,-30.0,-10.4],[-46.0,-10.4],[-49.0,-10.4,-49.0,-10.4,-49.0,-13.4],[-49.0,-17.4],[-49.0,-20.4,-49.0,-20.4,-46.0,-20.4]]],["#454B57",false,4,[[46.0,-20.4],[30.0,-20.4],[27.0,-20.4,27.0,-20.4,27.0,-17.4],[27.0,-13.4],[27.0,-10.4,27.0,-10.4,30.0,-10.4],[46.0,-10.4],[49.0,-10.4,49.0,-10.4,49.0,-13.4],[49.0,-17.4],[49.0,-20.4,49.0,-20.4,46.0,-20.4]]],["#8F96A5",false,7,[[-43.7,-23.5],[-33.3,-23.5],[-33.0,-23.5,-33.0,-23.5,-33.0,-23.2],[-33.0,-23.1],[-33.0,-22.8,-33.0,-22.8,-33.3,-22.8],[-43.7,-22.8],[-44.0,-22.8,-44.0,-22.8,-44.0,-23.1],[-44.0,-23.2],[-44.0,-23.5,-44.0,-23.5,-43.7,-23.5]]],["#8F96A5",false,7,[[43.7,-23.5],[33.3,-23.5],[33.0,-23.5,33.0,-23.5,33.0,-23.2],[33.0,-23.1],[33.0,-22.8,33.0,-22.8,33.3,-22.8],[43.7,-22.8],[44.0,-22.8,44.0,-22.8,44.0,-23.1],[44.0,-23.2],[44.0,-23.5,44.0,-23.5,43.7,-23.5]]],["#A0A7B9",true,3,[[-31.0,-14.0],[-13.0,-17.0,13.0,-17.0,31.0,-14.0],[47.0,-17.0,52.0,-7.0,57.0,13.0],[63.0,32.0,52.0,33.0,43.0,25.0],[37.0,21.0,34.0,16.0,28.0,12.0],[12.0,14.0,-12.0,14.0,-28.0,12.0],[-34.0,16.0,-37.0,21.0,-43.0,25.0],[-52.0,33.0,-63.0,32.0,-57.0,13.0],[-52.0,-7.0,-47.0,-17.0,-31.0,-14.0]]],["#E3E5EE",false,3,[[-30.0,-13.0],[-12.0,-16.0,12.0,-16.0,30.0,-13.0],[46.0,-16.0,51.0,-6.0,56.0,13.0],[61.0,30.0,52.0,31.0,44.0,24.0],[38.0,20.0,34.0,15.0,28.0,11.0],[12.0,13.0,-12.0,13.0,-28.0,11.0],[-34.0,15.0,-38.0,20.0,-44.0,24.0],[-52.0,31.0,-61.0,30.0,-56.0,13.0],[-51.0,-6.0,-46.0,-16.0,-30.0,-13.0]]],["#4A4C59",true,4,[[-31.0,-14.0],[-13.0,-17.0,13.0,-17.0,31.0,-14.0],[47.0,-17.0,52.0,-7.0,57.0,13.0],[63.0,32.0,52.0,33.0,43.0,25.0],[37.0,21.0,34.0,16.0,28.0,12.0],[12.0,14.0,-12.0,14.0,-28.0,12.0],[-34.0,16.0,-37.0,21.0,-43.0,25.0],[-52.0,33.0,-63.0,32.0,-57.0,13.0],[-52.0,-7.0,-47.0,-17.0,-31.0,-14.0]]],["#606473",false,4,[[-30.0,-13.0],[-12.0,-16.0,12.0,-16.0,30.0,-13.0],[46.0,-16.0,51.0,-6.0,56.0,13.0],[61.0,30.0,52.0,31.0,44.0,24.0],[38.0,20.0,34.0,15.0,28.0,11.0],[12.0,13.0,-12.0,13.0,-28.0,11.0],[-34.0,15.0,-38.0,20.0,-44.0,24.0],[-52.0,31.0,-61.0,30.0,-56.0,13.0],[-51.0,-6.0,-46.0,-16.0,-30.0,-13.0]]],["#353946",false,2,[[-40.0,-13.0],[40.0,-13.0],[38.0,-10.0,36.0,-8.0,34.0,-5.0],[29.0,1.0,26.0,9.0,24.0,12.0],[-24.0,12.0],[-26.0,9.0,-29.0,1.0,-34.0,-5.0],[-36.0,-8.0,-38.0,-10.0,-40.0,-13.0]]],["#3D404E",false,4,[[-40.0,-13.0],[40.0,-13.0],[38.0,-10.0,36.0,-8.0,34.0,-5.0],[29.0,1.0,26.0,9.0,24.0,12.0],[-24.0,12.0],[-26.0,9.0,-29.0,1.0,-34.0,-5.0],[-36.0,-8.0,-38.0,-10.0,-40.0,-13.0]]],["#629DD3",false,2,[[-35.0,-11.0],[-24.0,-14.0,24.0,-14.0,35.0,-11.0],[31.0,-9.0],[-22.0,-12.0,-29.0,-9.0,-31.0,-9.0],[-35.0,-11.0]]],["#ACDFF8",false,2,[[-33.0,-11.0],[-18.0,-14.0,18.0,-14.0,33.0,-11.0],[31.0,-10.0],[-19.0,-12.8,-22.0,-12.8,-31.0,-10.0]]],["#A6ADBF",false,1,[[-24.5,-10.6],[24.5,-10.6],[27.5,-10.6,27.5,-10.6,27.5,-7.6],[27.5,7.4],[27.5,10.4,27.5,10.4,24.5,10.4],[-24.5,10.4],[-27.5,10.4,-27.5,10.4,-27.5,7.4],[-27.5,-7.6],[-27.5,-10.6,-27.5,-10.6,-24.5,-10.6]]],["#D5D9E6",false,1,[[-24.4,-9.8],[24.4,-9.8],[26.6,-9.8,26.6,-9.8,26.6,-7.6],[26.6,7.4],[26.6,9.6,26.6,9.6,24.4,9.6],[-24.4,9.6],[-26.6,9.6,-26.6,9.6,-26.6,7.4],[-26.6,-7.6],[-26.6,-9.8,-26.6,-9.8,-24.4,-9.8]]],["#E9EBF3",false,1,[[-22.6,7.4],[22.6,7.4],[23.0,7.4,23.0,7.4,23.0,7.8],[23.0,7.9],[23.0,8.3,23.0,8.3,22.6,8.3],[-22.6,8.3],[-23.0,8.3,-23.0,8.3,-23.0,7.9],[-23.0,7.8],[-23.0,7.4,-23.0,7.4,-22.6,7.4]]],["#9EA5B6",false,1,[[-3.15,-7.4],[3.15,-7.4],[4.0,-7.4,4.0,-7.4,4.0,-6.55],[4.0,-6.45],[4.0,-5.6,4.0,-5.6,3.15,-5.6],[-3.15,-5.6],[-4.0,-5.6,-4.0,-5.6,-4.0,-6.45],[-4.0,-6.55],[-4.0,-7.4,-4.0,-7.4,-3.15,-7.4]]],["#F4F4FA",false,3,[[-45.0,-8.0],[-50.0,-2.0,-55.0,14.0,-53.0,21.0],[-51.0,21.0],[-52.0,14.0,-48.0,0.0,-44.0,-7.0]]],["#F4F4FA",false,3,[[45.0,-8.0],[50.0,-2.0,55.0,14.0,53.0,21.0],[51.0,21.0],[52.0,14.0,48.0,0.0,44.0,-7.0]]],["#858C9F",false,4,[[-45.0,-8.0],[-50.0,-2.0,-55.0,14.0,-53.0,21.0],[-51.0,21.0],[-52.0,14.0,-48.0,0.0,-44.0,-7.0]]],["#858C9F",false,4,[[45.0,-8.0],[50.0,-2.0,55.0,14.0,53.0,21.0],[51.0,21.0],[52.0,14.0,48.0,0.0,44.0,-7.0]]],["#A3AABD",false,3,[[-47.0,6.4,1.7,1.7]]],["#A3AABD",false,3,[[45.3,6.4,1.7,1.7]]],["#A0A7BD",false,4,[[-47.0,6.4,1.7,1.7]]],["#A0A7BD",false,4,[[45.3,6.4,1.7,1.7]]]];
+
+  // --- Gamepad mode (port of the native GamepadPose + drawGamepad / drawGamepadTail / badges) ---
+  const GAMEPAD = {
+    centerY: 174, tailWidth: 8.6, tailRadiusX: 1.5, tailRadiusY: 18, tailHalfSpan: 19,
+    tailRootX: 30, tailRootY: -5, tailBendX: 66, tailBendY: -23, pawX: 51, pawY: -21,
+    badgeX: 67, badgeY: -49, tailFirstX: 75, tailFirstY: 7, tailSecondX: 91, tailSecondY: 16,
+    tailReturnX: -13, tailReturnY: -17, tailBridgeX: 30, tailBridgeY: -20,
+    tailTipC1X: -23, tailTipC1Y: -21, tailTipC2X: -27, tailTipC2Y: -12, tailTipX: -22, tailTipY: -11,
+    pawStepX: 3.4, pawStepY: 2.2, pawRestX: 16, pawRestY: 12
+  };
+  const GAMEPAD_LABELS = [
+    ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'LS', 'RS', 'View', 'Menu', '▲', '▼', '◄', '►'],
+    ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'L3', 'R3', 'Create', 'Options', '▲', '▼', '◄', '►'],
+    ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', 'LS', 'RS', '-', '+', '▲', '▼', '◄', '►']
+  ];
+  const GAMEPAD_BADGE_COLORS = [
+    ['#28724E', '#AA3F4B', '#3F68A2', '#9A6B17'],
+    ['#4E70AE', '#AD5269', '#8B5D91', '#428679'],
+    ['#4C4965', '#4C4965', '#4C4965', '#4C4965']
+  ];
+  const gpLeft = (key) => key === 4 || key === 6 || key === 8 || key === 10 || key >= 12;
+
+  function createGamepadPose() {
+    return { layout: 0, keys: 0, x: 0, y: 0, leftLift: 0, rightLift: 0, recoil: 0, recoilX: 0,
+      badges: new Array(16).fill(0), order: new Array(16).fill(0), nextOrder: 0 };
+  }
+
+  // input: { keys: bitmask, x, y, lt, rt } ; layout 1 = Xbox, 2 = PlayStation, 3 = Switch, 0 = put away
+  function stepGamepad(state, input, layout, dt) {
+    if (!state.gamepad) state.gamepad = createGamepadPose();
+    const pad = state.gamepad;
+    if (!(layout >= 1 && layout <= 3)) { state.gamepad = createGamepadPose(); return; }
+    pad.layout = layout;
+    dt = clamp(dt, 0, 0.15);
+    const ease = (from, to, rate) => from + (to - from) * (1 - Math.exp(-dt * rate));
+    const dead = (v) => (v < 0 ? -1 : 1) * Math.min(1, Math.max(0, (Math.abs(v) - 0.16) / 0.84));
+    pad.x = ease(pad.x, dead(input.x || 0), 13);
+    pad.y = ease(pad.y, dead(input.y || 0), 13);
+    let pressed = input.keys >>> 0;
+    if ((input.lt || 0) >= ((pad.keys & (1 << 6)) ? 0.40 : 0.55)) pressed |= 1 << 6;
+    if ((input.rt || 0) >= ((pad.keys & (1 << 7)) ? 0.40 : 0.55)) pressed |= 1 << 7;
+    const edges = pressed & ~pad.keys;
+    let leftCount = 0;
+    let count = 0;
+    for (let k = 0; k < 12; k++) if (pressed & (1 << k)) count++;
+    if (pressed & 0xF000) { count++; leftCount++; }
+    for (let key = 0; key < 16; key++) {
+      const on = (pressed & (1 << key)) !== 0;
+      if (key < 12 && on && gpLeft(key)) leftCount++;
+      if (edges & (1 << key)) {
+        pad.nextOrder++;
+        pad.order[key] = pad.nextOrder;
+        pad.recoil = 1;
+        pad.recoilX = gpLeft(key) ? -1 : 1;
+      }
+      pad.badges[key] = ease(pad.badges[key], on ? 1 : 0, on ? 32 : 12);
+    }
+    pad.keys = pressed;
+    if (edges === 0) pad.recoil = ease(pad.recoil, 0, 13);
+    pad.leftLift = ease(pad.leftLift, count >= 2 || leftCount > 0 ? 1 : 0, 22);
+    pad.rightLift = ease(pad.rightLift, count >= 2 || count > leftCount ? 1 : 0, 22);
+  }
+
+  function gpNewest(pad, onLeft) {
+    const out = [];
+    for (let k = 0; k < 16; k++) if (gpLeft(k) === onLeft && pad.badges[k] >= 0.035) out.push(k);
+    out.sort((a, b) => {
+      const ia = (pad.keys & (1 << a)) !== 0, ib = (pad.keys & (1 << b)) !== 0;
+      return ia !== ib ? (ia ? -1 : 1) : pad.order[b] - pad.order[a];
+    });
+    return out.slice(0, 2);
+  }
+  const gpAngle = (pad, t) => Math.sin(t * 2.6) * 0.016 + (pad.rightLift - pad.leftLift) * 0.075 + pad.x * 0.034 + pad.recoilX * pad.recoil * 0.043;
+  const gpCenterY = (pad, t) => GAMEPAD.centerY + Math.sin(t * 3.2) * 1.8 + pad.y * 1.2 + pad.recoil * 2.1;
+  const gpScale = (pad) => 1 + pad.recoil * 0.023;
+  function gpMap(pad, px, py, t, seatX) {
+    const turn = gpAngle(pad, t), s = gpScale(pad);
+    return {
+      x: seatX + (px * Math.cos(turn) - py * Math.sin(turn)) * s,
+      y: gpCenterY(pad, t) + (px * Math.sin(turn) + py * Math.cos(turn)) * s
+    };
+  }
+
+  // Where each front paw sits on the pad (web-pet copies these into state.leftPaw / rightPaw)
+  function gamepadPaw(state, onLeft, seatX, seatY) {
+    const pad = state.gamepad;
+    const sign = onLeft ? -1 : 1;
+    const amount = onLeft ? pad.leftLift : pad.rightLift;
+    let x = sign * GAMEPAD.pawX, y = GAMEPAD.pawY;
+    const key = gpNewest(pad, onLeft)[0];
+    if (key !== undefined && (pad.keys & (1 << key))) {
+      if (key === 1 || key === 14) x += sign * GAMEPAD.pawStepX;
+      if ([2, 15, 10, 11].includes(key)) x -= sign * GAMEPAD.pawStepX;
+      if ([0, 13, 8, 9].includes(key)) y += GAMEPAD.pawStepY;
+      if ([3, 12, 6, 7].includes(key)) y -= GAMEPAD.pawStepY;
+    }
+    const target = gpMap(pad, x, y, state.time, seatX);
+    const restX = seatX + sign * GAMEPAD.pawRestX, restY = seatY + GAMEPAD.pawRestY;
+    return { x: restX + (target.x - restX) * amount, y: restY + (target.y - restY) * amount };
+  }
+
+  function holdsGamepad(state) {
+    return !!(state.gamepad && state.gamepad.layout > 0) && (state.lieIntensity || 0) <= 0.22 &&
+      (state.sleepiness || 0) < 0.45 && (state.dizzyIntensity || 0) <= 0.10;
+  }
+
+  function gamepadShapePath(path) {
+    const p = new Path2D();
+    const s = path[0];
+    if (path.length === 1) {
+      p.ellipse(s[0] + s[2] / 2, s[1] + s[3] / 2, s[2] / 2, s[3] / 2, 0, 0, Math.PI * 2);
+      return p;
+    }
+    p.moveTo(s[0], s[1]);
+    for (let i = 1; i < path.length; i++) {
+      const n = path[i];
+      if (n.length === 2) p.lineTo(n[0], n[1]);
+      else p.bezierCurveTo(n[0], n[1], n[2], n[3], n[4], n[5]);
+    }
+    p.closePath();
+    return p;
+  }
+  let gamepadArtwork = null;
+
+  function drawGamepad(ctx, seatX, state, outline) {
+    const pad = state.gamepad;
+    if (!pad || pad.layout <= 0) return;
+    if (!gamepadArtwork) gamepadArtwork = GAMEPAD_SHAPES.map((s) => ({ color: s[0], outline: s[1], layouts: s[2], path: gamepadShapePath(s[3]) }));
+    const t = state.time;
+    ctx.save();
+    ctx.translate(seatX, gpCenterY(pad, t));
+    ctx.rotate(gpAngle(pad, t));
+    ctx.scale(gpScale(pad), gpScale(pad));
+    const bit = 1 << (pad.layout - 1);
+    for (const shape of gamepadArtwork) {
+      if (!(shape.layouts & bit)) continue;
+      if (outline && shape.outline) {
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 3.2;
+        ctx.stroke(shape.path);
+      }
+      ctx.fillStyle = shape.color;
+      ctx.fill(shape.path);
+    }
+    ctx.restore();
+  }
+
+  const GP_STEPS = 18, GP_FIRST_COIL = 2 * GP_STEPS, GP_LAST_COIL = 8 * GP_STEPS, GP_TIP = 9 * GP_STEPS, GP_OVERLAP = 3;
+  function gamepadTailPoints(seatX, seatY, state) {
+    const pad = state.gamepad, t = state.time, G = GAMEPAD;
+    const cy = gpCenterY(pad, t);
+    const map = (x, y) => gpMap(pad, x, y, t, seatX);
+    const coil = (turn) => map(G.tailHalfSpan * (1 - turn / (3 * Math.PI)) + Math.sin(turn) * G.tailRadiusX, -Math.cos(turn) * G.tailRadiusY);
+    const pts = [{ x: seatX + G.tailRootX, y: seatY + G.tailRootY }];
+    const cubic = (b, c, d) => {
+      const a = pts[pts.length - 1];
+      for (let i = 1; i <= GP_STEPS; i++) {
+        const u = i / GP_STEPS, v = 1 - u;
+        const wa = v * v * v, wb = 3 * v * v * u, wc = 3 * v * u * u, wd = u * u * u;
+        pts.push({ x: wa * a.x + wb * b.x + wc * c.x + wd * d.x, y: wa * a.y + wb * b.y + wc * c.y + wd * d.y });
+      }
+    };
+    const bend = { x: seatX + G.tailBendX, y: cy + G.tailBendY + Math.sin(t * 3) * 1.2 };
+    cubic({ x: seatX + G.tailFirstX, y: seatY + G.tailFirstY }, { x: seatX + G.tailSecondX, y: cy + G.tailSecondY }, bend);
+    cubic({ x: bend.x + G.tailReturnX, y: bend.y + G.tailReturnY }, map(G.tailBridgeX, G.tailBridgeY), coil(0));
+    for (let i = 1; i <= 6 * GP_STEPS; i++) pts.push(coil((i / GP_STEPS) * Math.PI));
+    cubic(map(G.tailTipC1X, G.tailTipC1Y), map(G.tailTipC2X, G.tailTipC2Y), map(G.tailTipX, G.tailTipY));
+    return pts;
+  }
+
+  // The tail wraps round the pad like a cable: back half behind the pad, coils that cross the front over it.
+  function drawGamepadTail(ctx, seatX, seatY, state, skin, front, outlineOnly) {
+    const pts = gamepadTailPoints(seatX, seatY, state);
+    const width = GAMEPAD.tailWidth;
+    const fur = skin.palette.tail || skin.palette.body;
+    const lum = 0.299 * fur.r + 0.587 * fur.g + 0.114 * fur.b;
+    const lighting = 1 - 0.63 * lum;
+    const shadow = `rgba(32,32,35,${(0.30 * lighting).toFixed(3)})`;
+    const highlight = `rgba(188,188,188,${(0.255 * lighting).toFixed(3)})`;
+    const furCss = rgbaToCss(fur);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const stroke = (a, b, w, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(pts[a].x, pts[a].y);
+      for (let i = a + 1; i <= b; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    };
+    const draw = (a, b, w, shadeFrom) => {
+      if (outlineOnly) { stroke(a, b, w + 3.6, '#FFFFFF'); return; }
+      const shaded = shadeFrom !== undefined;
+      if (shaded) stroke(shadeFrom, b, w + 2.1, shadow);
+      stroke(a, b, w, furCss);
+      if (shaded) {
+        ctx.save();
+        ctx.translate(-1.5, 0);
+        stroke(shadeFrom, b, 1.22, highlight);
+        ctx.restore();
+      }
+    };
+    if (outlineOnly) {
+      draw(0, GP_LAST_COIL, width);
+      draw(GP_LAST_COIL, GP_TIP, 5.7);
+    } else {
+      const cut = { x: (pts[GP_STEPS].x + pts[GP_FIRST_COIL].x) / 2, y: Math.floor(pts[GP_STEPS - 1].y) };
+      ctx.save();
+      ctx.beginPath();
+      if (front) {
+        ctx.rect(0, 0, 360, cut.y);
+        ctx.rect(0, cut.y, cut.x, 320 - cut.y);
+      } else {
+        ctx.rect(0, cut.y, 360, 320 - cut.y);
+      }
+      ctx.clip();
+      if (front) draw(GP_STEPS - GP_OVERLAP, GP_FIRST_COIL + GP_STEPS, width, GP_FIRST_COIL);
+      else draw(0, GP_STEPS + GP_OVERLAP, width);
+      ctx.restore();
+      if (front) {
+        for (const half of [2, 4]) {
+          const from = GP_FIRST_COIL + half * GP_STEPS;
+          draw(from, from + GP_STEPS, width, from);
+        }
+        draw(GP_LAST_COIL, GP_TIP, 5.7, GP_LAST_COIL);
+      } else {
+        draw(GP_FIRST_COIL + GP_STEPS, GP_LAST_COIL, width);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawGamepadBadges(ctx, seatX, state) {
+    const pad = state.gamepad;
+    if (!pad || pad.layout <= 0) return;
+    for (const left of [true, false]) {
+      const sign = left ? -1 : 1;
+      gpNewest(pad, left).forEach((key, index) => {
+        const c = gpMap(pad, sign * (GAMEPAD.badgeX + index * 31), GAMEPAD.badgeY - index * 9, state.time, seatX);
+        const label = GAMEPAD_LABELS[pad.layout - 1][key];
+        ctx.save();
+        ctx.font = '700 10px -apple-system, "Segoe UI", "PingFang SC", sans-serif';
+        const w = Math.max(21, ctx.measureText(label).width + 12);
+        ctx.translate(c.x, c.y + 6 * (1 - pad.badges[key]));
+        const pop = 0.82 + 0.18 * pad.badges[key];
+        ctx.scale(pop, pop);
+        ctx.globalAlpha = pad.badges[key];
+        ctx.fillStyle = '#B5BBCA';
+        ctx.beginPath(); ctx.roundRect(-w / 2, -7, w, 18, 5); ctx.fill();
+        ctx.fillStyle = '#FFFEF8';
+        ctx.strokeStyle = '#B5BBCA';
+        ctx.lineWidth = 0.75;
+        ctx.beginPath(); ctx.roundRect(-w / 2, -9, w, 18, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = key < 4 ? GAMEPAD_BADGE_COLORS[pad.layout - 1][key] : '#2A2C34';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 0, 0.5);
+        ctx.restore();
+      });
+    }
+  }
+
+  // --- Music mode: 2.5D headphones + drifting notes (port of the native drawMusicHeadphones) ---
+  function drawMusicHeadphones(ctx, center, state, eyeThemeName, skin) {
+    const t = clamp(state.musicIntensity || 0, 0, 1);
+    const pop = t * t * (3 - 2 * t);
+    if (pop < 0.01) return;
+    const phase = state.musicPhase || 0;
+    ctx.save();
+    ctx.translate(center.x, center.y + (1 - pop) * -14);
+    ctx.rotate(state.headTilt || 0);
+    const hs = skin.shape.headScale || 1;
+    if (hs !== 1) ctx.scale(hs, hs);
+    ctx.globalAlpha = pop;
+    const cf = skin.shape.cheekFullness || 1;
+    const yawShift = (state.headYaw || 0) * 2.5;
+    const earX = 43 * cf, earY = 2, crownY = -36.5;
+    const beat = 0.72 + 0.28 * Math.abs(Math.sin(phase));
+    const acc = (EYE_THEMES[eyeThemeName] || EYE_THEMES.neonChartreuse).primary;
+    const accCss = (a) => `rgba(${acc[0]},${acc[1]},${acc[2]},${a.toFixed(3)})`;
+
+    const band = new Path2D();
+    band.moveTo(-earX + yawShift * 0.4, earY - 4);
+    band.bezierCurveTo(-earX * 0.94 + yawShift * 0.2, crownY - 7.5, earX * 0.94 + yawShift * 0.2, crownY - 7.5, earX + yawShift * 0.4, earY - 4);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(41,43,54,0.98)';
+    ctx.lineWidth = 6.2;
+    ctx.stroke(band);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke(band);
+
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * earX + yawShift * 0.55, earY);
+      ctx.rotate(side * -0.10);
+      ctx.fillStyle = 'rgba(26,28,36,0.96)';
+      ctx.beginPath(); ctx.ellipse(-side * 1.5, 0, 5.2, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(54,59,71,0.99)';
+      ctx.beginPath(); ctx.ellipse(side * 2.0, 0, 6.6, 13.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = accCss(0.88 * beat);
+      ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.ellipse(side * 2.4, 0, 4.0, 8.2, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    const notes = [[-1, 0.00, false], [1, 0.36, true], [-1, 0.68, true]];
+    for (const [side, off, dbl] of notes) {
+      let cyc = (phase * 0.14 + off) % 1;
+      if (cyc < 0) cyc += 1;
+      const alpha = Math.min(1, cyc / 0.18) * Math.min(1, (1 - cyc) / 0.26) * 0.92;
+      if (alpha < 0.03) continue;
+      const nx = side * (earX + 10) + Math.sin(cyc * 6.2832 + off * 4) * 5.5;
+      const ny = earY - 12 - cyc * 44;
+      const ns = 0.78 + 0.28 * Math.sin(cyc * Math.PI);
+      ctx.save();
+      ctx.translate(nx, ny);
+      ctx.scale(ns, ns);
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.save();
+        if (pass === 0) ctx.translate(0.8, 1.0);
+        const col = pass === 0 ? `rgba(26,28,38,${(alpha * 0.65).toFixed(3)})` : accCss(alpha);
+        ctx.fillStyle = col;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.ellipse(-0.6, -0.3, 2.6, 1.9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(1.6, -0.6);
+        ctx.lineTo(1.6, -11.5);
+        if (dbl) {
+          ctx.lineTo(8.4, -13.2);
+          ctx.lineTo(8.4, -2.4);
+          ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(6.2, -2.1, 2.6, 1.9, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.quadraticCurveTo(5.8, -10.8, 6.2, -7.5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawScene(ctx, skin, state, options) {
     const opts = options || {};
     const kbTheme = opts.kbTheme || 'classicMilk';
     const eyeTheme = opts.eyeTheme || (skin.colorpoint ? 'siameseBlue' : 'neonChartreuse');
     stateWhiteOutline = opts.whiteOutline === true;
+    stateEyeScale = typeof opts.eyeScale === 'number' ? clamp(opts.eyeScale, 0.8, 1.4) : 1;
     preloadPartTextures(skin);
 
     ctx.save();
@@ -7265,21 +7601,24 @@
       y: 126 + bd.headLift + state.headOffsetY + state.headPitch * 4.8 + breath * 1.1 + lieS * 60.0
     };
     const hasDecos = skin.decorations && skin.decorations.length > 0;
-    const holdingStylus = !!(state.isTabletActive && state.leftPawActive && dizzy <= 0.35 && lie <= 0.45);
+    const holdingGamepad = holdsGamepad(state);
+    const holdingStylus = !holdingGamepad && !!(state.isTabletActive && state.leftPawActive && dizzy <= 0.35 && lie <= 0.45);
 
-    if (state.isTabletActive) {
-      drawTablet(ctx, state, kbTheme, eyeTheme);
-      if (!holdingStylus) drawParkedStylus(ctx, kbTheme);
-    } else {
-      drawMouse(ctx, state, kbTheme);
+    if (!holdingGamepad) {
+      if (state.isTabletActive) {
+        drawTablet(ctx, state, kbTheme, eyeTheme);
+        if (!holdingStylus) drawParkedStylus(ctx, kbTheme);
+      } else {
+        drawMouse(ctx, state, kbTheme);
+      }
+      drawKeyboard(ctx, state, kbTheme, eyeTheme);
     }
-    drawKeyboard(ctx, state, kbTheme, eyeTheme);
 
     // 2-stage dizzy transform: wobble -> 90-deg sideways collapse onto the keyboard
     const fallAngle = -dizzyFall * 1.46 + Math.sin(state.time * 9.5) * 0.16 * preWobble;
     const fallShiftX = dizzyFall * 56.0;
     const fallShiftY = dizzyFall * 20.0;
-    const tailInFront = (state.tailTyping || 0) > 0.05 || lieS >= 0.45;
+    const tailInFront = !holdingGamepad && ((state.tailTyping || 0) > 0.05 || lieS >= 0.45);
 
     ctx.save();
     if (Math.abs(fallAngle) > 0.001 || Math.abs(fallShiftX) > 0.1 || Math.abs(fallShiftY) > 0.1) {
@@ -7317,10 +7656,11 @@
     // Pass 1: Universal sticker-style outer white outline for ALL skins
     // Outline connected parts before fills so the tail root and reaching shoulders have no white seam.
     if (stateWhiteOutline) {
-      drawTail(ctx, seatX, seatY, state, skin, true);
+      if (holdingGamepad) drawGamepadTail(ctx, seatX, seatY, state, skin, false, true);
+      else drawTail(ctx, seatX, seatY, state, skin, true);
       drawEarsLayer(true);
       drawUnifiedSilhouette(ctx, seatX, seatY, headCenter, breath, state, skin, true);
-      drawHindFootLayer(true);
+      if (!holdingGamepad) drawHindFootLayer(true);
       drawFrontPaws(ctx, seatX, seatY, breath, state, skin, true);
     }
 
@@ -7328,7 +7668,9 @@
       drawDazedSword(ctx, seatX, seatY, state);
     }
 
-    if (!tailInFront) {
+    if (holdingGamepad) {
+      drawGamepadTail(ctx, seatX, seatY, state, skin, false, false);
+    } else if (!tailInFront) {
       drawTail(ctx, seatX, seatY, state, skin, false, 'full');
       if (hasDecos) {
         drawDecorations(ctx, seatX, seatY, headCenter, state, skin, { anchors: ['tailTip'] });
@@ -7343,12 +7685,19 @@
 
     drawUnifiedSilhouette(ctx, seatX, seatY, headCenter, breath, state, skin, false);
 
-    drawHindFootLayer(false);
+    if (holdingGamepad) {
+      // Paws grip the pad, the pad sits over them, and the coiled tail crosses its front.
+      drawFrontPaws(ctx, seatX, seatY, breath, state, skin);
+      drawGamepad(ctx, seatX, state, stateWhiteOutline);
+      drawGamepadTail(ctx, seatX, seatY, state, skin, true, false);
+    } else {
+      drawHindFootLayer(false);
 
-    // Front arms/paws emerge from shoulders underneath neck accessories (collar/scarf/bowtie)
-    drawFrontPaws(ctx, seatX, seatY, breath, state, skin);
-    if (holdingStylus) {
-      drawHeldStylus(ctx, state, kbTheme);
+      // Front arms/paws emerge from shoulders underneath neck accessories (collar/scarf/bowtie)
+      drawFrontPaws(ctx, seatX, seatY, breath, state, skin);
+      if (holdingStylus) {
+        drawHeldStylus(ctx, state, kbTheme);
+      }
     }
 
     // Neck decorations over chest & arm roots, behind face features
@@ -7361,6 +7710,9 @@
     if (hasDecos) {
       drawDecorations(ctx, seatX, seatY, headCenter, state, skin, { anchors: ['face', 'headTop'] });
     }
+    if ((state.musicIntensity || 0) > 0.01) {
+      drawMusicHeadphones(ctx, headCenter, state, eyeTheme, skin);
+    }
 
     if (tailInFront) {
       drawTail(ctx, seatX, seatY, state, skin, false, 'frontHalf');
@@ -7370,6 +7722,7 @@
     }
 
     ctx.restore(); // end dizzy transform
+    if (holdingGamepad) drawGamepadBadges(ctx, seatX, state);
 
     // Upright orbiting golden stars above the rotated head when dizzy!
     if (dizzy > 0.10) {
@@ -8756,6 +9109,9 @@
     hitTestCat,
     updateTailHover,
     stepPhysicsExtras,
+    stepGamepad,
+    gamepadPaw,
+    holdsGamepad,
     drawScene,
     drawMark,
     getSkeletonHandles,

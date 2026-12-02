@@ -20,18 +20,20 @@
   var ctx = canvas.getContext('2d');
   var LOGICAL_W = 360;
   var LOGICAL_H = 320;
-  canvas.width = LOGICAL_W * 2;
-  canvas.height = LOGICAL_H * 2;
+  // The homepage blows the cat up to most of the viewport, so draw above 2x on dense screens.
+  var RES = Math.min(4, Math.max(2, Math.ceil((window.devicePixelRatio || 1) * 1.5)));
+  canvas.width = LOGICAL_W * RES;
+  canvas.height = LOGICAL_H * RES;
 
   var skinEntries = [];
   var activeSkinIndex = 0;
   var activeSkin = null;
-  var activeEyeTheme = 'siameseBlue';
+  var activeEyeTheme = 'neonChartreuse';
   var activeKbTheme = 'classicMilk';
 
   // Immediate frame-1 default so canvas is never blank while skins.json fetches
   if (Array.isArray(Spec.OFFICIAL_TEMPLATES)) {
-    var fallbackSiamese = Spec.OFFICIAL_TEMPLATES.find(function (t) { return t && t.id === 'siamese'; }) || Spec.OFFICIAL_TEMPLATES[0];
+    var fallbackSiamese = Spec.OFFICIAL_TEMPLATES.find(function (t) { return t && t.id === 'black'; }) || Spec.OFFICIAL_TEMPLATES[0];
     if (fallbackSiamese && fallbackSiamese.skin) {
       activeSkin = Spec.resolveSkin(fallbackSiamese.skin);
       Renderer.preloadDecorations(activeSkin.decorations);
@@ -44,6 +46,7 @@
   var forcedPose = 'idle'; // 'idle' | 'typing' | 'petHead' | 'drag' | 'sleep'
   var autoTypeTimer = 0;
   var nextBlinkTime = 2.4;
+  var nextEarTwitch = 3.2;
   var isUndocked = false;
 
   var live = {
@@ -62,6 +65,7 @@
     prevClientY: null,
     prevMoveTime: 0,
     shakeSpeed: 0,
+    shakeEnergy: 0,
     draggingCat: null,
     dragOffsetX: 0,
     dragOffsetY: 0,
@@ -71,6 +75,43 @@
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : (v > hi ? hi : v);
+  }
+
+  // Critically-ish damped springs (same stiffness/damping as the native CatPhysics) give the head,
+  // tilt and eyes their follow-through instead of a flat exponential glide.
+  var springVel = {};
+  function spring(key, target, dt, stiffness, damping) {
+    var v = springVel[key] || 0;
+    var x = state[key];
+    var h = dt / 2;
+    for (var n = 0; n < 2; n++) {
+      v += (stiffness * (target - x) - damping * v) * h;
+      x += v * h;
+    }
+    springVel[key] = v;
+    state[key] = x;
+  }
+
+  // Demo gamepad: the left stick sways and face buttons are tapped on a loose beat.
+  var demoPad = { t: 0, keys: 0, next: 0, release: 0, layout: 0 };
+  var DEMO_KEYS = [0, 1, 2, 3, 0, 1, 4, 5, 12, 15, 0, 3];
+  function demoGamepadInput(dt) {
+    demoPad.t += dt;
+    if (demoPad.t >= demoPad.next) {
+      var key = DEMO_KEYS[Math.floor(Math.random() * DEMO_KEYS.length)];
+      demoPad.keys = 1 << key;
+      if (Math.random() < 0.22) demoPad.keys |= 1 << DEMO_KEYS[Math.floor(Math.random() * 4)];
+      demoPad.release = demoPad.t + 0.14 + Math.random() * 0.08;
+      demoPad.next = demoPad.t + 0.26 + Math.random() * 0.32;
+    }
+    if (demoPad.t >= demoPad.release) demoPad.keys = 0;
+    return {
+      keys: demoPad.keys,
+      x: Math.sin(demoPad.t * 1.7) * 0.9,
+      y: Math.sin(demoPad.t * 2.3 + 1) * 0.5,
+      lt: 0,
+      rt: Math.max(0, Math.sin(demoPad.t * 0.9)) > 0.92 ? 1 : 0
+    };
   }
 
   function emit(name, detail) {
@@ -83,6 +124,10 @@
   }
 
   function applyPose(pose) {
+    if (pose === 'gamepad' && forcedPose !== 'gamepad') {
+      demoPad.layout = demoPad.layout % 3 + 1;
+      demoPad.t = 0; demoPad.next = 0.35; demoPad.keys = 0;
+    }
     forcedPose = pose || 'idle';
     document.querySelectorAll('[data-pet-pose]').forEach(function (btn) {
       var on = btn.getAttribute('data-pet-pose') === forcedPose;
@@ -206,7 +251,12 @@
         var speed = dist / dtSec;
         if (speed > 1350) {
           live.huntEnergy = clamp(live.huntEnergy + (speed - 1100) / 3600, 0, 1);
+          live.shakeEnergy = clamp(live.shakeEnergy + (speed - 1100) / 3600, 0, 1);
           live.lastActivity = now;
+        }
+        if (speed > 700) {
+          state.tailFlickXVel = (state.tailFlickXVel || 0) + clamp((e.clientX - live.prevClientX) * 0.9, -40, 40);
+          state.tailAgility = Math.min(1, (state.tailAgility || 0) + 0.06);
         }
       }
       live.prevClientX = e.clientX;
@@ -328,7 +378,7 @@
     var now = performance.now();
     live.lastActivity = now;
     live.lastKeyTime = now;
-    if (forcedPose !== 'idle' && forcedPose !== 'typing') {
+    if (forcedPose !== 'idle' && forcedPose !== 'typing' && forcedPose !== 'music') {
       setForcedPose('idle');
     }
     var cap = Renderer.mapKeyboardEventToCap(e);
@@ -387,6 +437,7 @@
       live.petHead = Math.max(0, live.petHead - dt * 0.55);
       live.petBody = Math.max(0, live.petBody - dt * 0.55);
       live.huntEnergy = Math.max(0, live.huntEnergy - dt * 0.85);
+      live.shakeEnergy = Math.max(0, live.shakeEnergy - dt * 0.85);
 
       var heldCaps = Array.from(pressedCaps.values());
       for (var i = 0; i < heldCaps.length; i++) state.keyGlow[heldCaps[i].id] = 1.0;
@@ -400,7 +451,12 @@
         }
       }
 
-      state.tailPhase += dt * (live.huntEnergy > 0.25 ? 5.2 : 2.2);
+      // Resident hunting mode keeps the tail a little twitchier; a real mouse shake speeds it up more.
+      state.tailPhase += dt * (live.huntEnergy > 0.25 ? 5.2 : 2.9);
+      if (state.time >= nextEarTwitch) {
+        state.earTwitch = (Math.random() < 0.5 ? -1 : 1) * 1.6;
+        nextEarTwitch = state.time + 2.4 + Math.random() * 4.2;
+      }
       var idleSec = (nowMs - live.lastActivity) / 1000;
       var isSleeping = !isDraggingNow && heldCaps.length === 0 && forcedPose === 'idle' && idleSec > 24;
 
@@ -434,6 +490,15 @@
         effectivePose = 'petHead';
         tPetH = 1; tEarFold = 0.78; tSquash = 0.95; tHeadY = 3;
         state.leftPawActive = false; state.rightPawActive = false;
+      } else if (forcedPose === 'gamepad' && !isDouni && activeSkin.renderStyle !== 'beagle') {
+        Renderer.stepGamepad(state, demoGamepadInput(dt), demoPad.layout || 1, dt);
+        tYaw = state.gamepad.x * 0.34;
+        tPitch = 0.23 + state.gamepad.y * 0.21;
+      } else if (forcedPose === 'tablet') {
+        effectivePose = 'tablet';
+        state.rightPawActive = false;
+        var nib = state.tabletNib;
+        if (nib) { tYaw = clamp((nib.x - 150) / 120, -1, 1) * 0.7; tPitch = 0.32; }
       } else if (forcedPose === 'sleep') {
         effectivePose = 'sleep';
         tSleep = 1; tPitch = 0.35; tHeadY = 6; tEarFold = 0.32;
@@ -497,15 +562,34 @@
         }
       }
 
+      if (forcedPose !== 'gamepad' && state.gamepad && state.gamepad.layout) Renderer.stepGamepad(state, {}, 0, dt);
+
+      // Headphones: ease on/off, then nod and sway on a ~112 BPM beat (native musicIntensity / musicPhase).
+      var wantMusic = forcedPose === 'music' && !isDraggingNow ? 1 : 0;
+      var mi = state.musicIntensity || 0;
+      mi += (wantMusic - mi) * Math.min(1, dt * (wantMusic > mi ? 3.2 : 2.0));
+      state.musicIntensity = mi < 0.002 && !wantMusic ? 0 : mi;
+      if (state.musicIntensity > 0.005) state.musicPhase = ((state.musicPhase || 0) + dt * 5.86) % 6283.18;
+      var rhythm = state.musicIntensity * (1 - Math.min(1, state.sleepiness * 1.1));
+      var musicNod = Math.abs(Math.sin(state.musicPhase || 0)) * 0.14 * rhythm;
+      var musicSway = Math.sin((state.musicPhase || 0) * 0.5) * 0.068 * rhythm;
+
+      // The homepage cat keeps its round hunting eyes on all the time.
+      state.huntLocked = true;
+      state.shakeHunt = live.shakeEnergy;
+      if (!isDraggingNow) tHunt = Math.max(tHunt, 1);
+
       var k = Math.min(1, dt * 9);
       var lerp = function (a, b) { return a + (b - a) * k; };
-      state.headYaw = lerp(state.headYaw, tYaw);
-      state.headPitch = lerp(state.headPitch, tPitch);
-      state.headTilt = lerp(state.headTilt, tYaw * 0.06);
-      state.bodyTilt = lerp(state.bodyTilt, tYaw * 0.04);
-      state.eyeGazeX = lerp(state.eyeGazeX, live.pointerActive ? live.gazeX : tYaw);
-      state.eyeGazeY = lerp(state.eyeGazeY, live.pointerActive ? live.gazeY : tPitch);
       state.huntIntensity = lerp(state.huntIntensity, tHunt);
+      var hunt = clamp(state.huntIntensity, 0, 1);
+      var headK = 88 + hunt * 75, headC = 14.5 + hunt * 4.5;
+      spring('headYaw', clamp(tYaw, -1, 1), dt, headK, headC);
+      spring('headPitch', clamp(tPitch + musicNod, -1, 1), dt, headK, headC);
+      spring('bodyTilt', tYaw * 0.04, dt, 90, 14);
+      spring('headTilt', state.bodyTilt * 0.45 + state.headYaw * (0.11 + hunt * 0.05) - state.headYaw * state.headPitch * 0.04 + musicSway, dt, 130, 16);
+      spring('eyeGazeX', (live.pointerActive ? live.gazeX : tYaw) * 0.88, dt, 210 + hunt * 80, 21);
+      spring('eyeGazeY', (live.pointerActive ? live.gazeY : tPitch) * 0.85, dt, 210 + hunt * 80, 21);
       state.petHead = lerp(state.petHead, tPetH);
       state.petBody = lerp(state.petBody, tPetB);
       state.sleepiness = lerp(state.sleepiness, tSleep);
@@ -515,6 +599,13 @@
       state.headOffsetY = lerp(state.headOffsetY, tHeadY);
       state.hindFootActive = lerp(state.hindFootActive, tHind);
       Renderer.stepPhysicsExtras(state, activeSkin, effectivePose, dt);
+      if (Renderer.holdsGamepad && Renderer.holdsGamepad(state)) {
+        var seatX = Renderer.SEAT_ANCHOR.x + (state.bodyShiftX || 0);
+        state.leftPaw = Renderer.gamepadPaw(state, true, seatX, Renderer.SEAT_ANCHOR.y);
+        state.rightPaw = Renderer.gamepadPaw(state, false, seatX, Renderer.SEAT_ANCHOR.y);
+        state.leftPawActive = true;
+        state.rightPawActive = true;
+      }
       if (!state.leftPawActive) {
         state.leftPaw.x = lerp(state.leftPaw.x, Renderer.LEFT_PAW_REST.x);
         state.leftPaw.y = lerp(state.leftPaw.y, Renderer.LEFT_PAW_REST.y);
@@ -528,7 +619,8 @@
       Renderer.drawScene(ctx, activeSkin, state, {
         kbTheme: activeKbTheme,
         eyeTheme: activeEyeTheme,
-        whiteOutline: true
+        whiteOutline: true,
+        eyeScale: 1.14
       });
     }
 
@@ -551,7 +643,7 @@
           resolved: resolved
         };
       });
-      selectSkinById('siamese');
+      selectSkinById('black');
     })
     .catch(function () {
       // Keep fallback siamese template active
@@ -566,7 +658,7 @@
       var n = skinEntries.length;
       selectSkinById(skinEntries[(activeSkinIndex + (step || 1) + n) % n].id);
     },
-    getSkinId: function () { return skinEntries[activeSkinIndex] ? skinEntries[activeSkinIndex].id : 'siamese'; },
+    getSkinId: function () { return skinEntries[activeSkinIndex] ? skinEntries[activeSkinIndex].id : 'black'; },
     getSkins: function () {
       return skinEntries.map(function (e) { return { id: e.id, labelZh: e.labelZh, labelEn: e.labelEn }; });
     },

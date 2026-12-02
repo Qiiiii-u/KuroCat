@@ -28,6 +28,19 @@ using std::max;
 #include <mmdeviceapi.h>
 #include <audiopolicy.h>
 #include <endpointvolume.h>
+// Some MinGW SDKs only forward-declare this Vista COM interface.
+#if defined(__MINGW32__) && !defined(__IAudioMeterInformation_INTERFACE_DEFINED__)
+#define __IAudioMeterInformation_INTERFACE_DEFINED__
+MIDL_INTERFACE("C02216F6-8C67-4B5B-9D00-D008E73E0064")
+IAudioMeterInformation : public IUnknown {
+    virtual HRESULT STDMETHODCALLTYPE GetPeakValue(float*) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetMeteringChannelCount(UINT*) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetChannelsPeakValues(UINT, float*) = 0;
+    virtual HRESULT STDMETHODCALLTYPE QueryHardwareSupport(DWORD*) = 0;
+};
+__CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
+    0x9d, 0x00, 0xd0, 0x08, 0xe7, 0x3e, 0x00, 0x64)
+#endif
 #include <string>
 #include <vector>
 #include <initializer_list>
@@ -47,9 +60,15 @@ using std::max;
 #include "GamepadInput.hpp"
 #include "CatRenderer.hpp"
 #include "SkinLibrary.hpp"
+#include "KeySoundPlayer.hpp"
+#include "../../shared/MusicPlayers.hpp"
 #include "NotifyBubble.hpp"
 #include "NetEaseLyrics.hpp"
 #include "LyricsBubble.hpp"
+
+#ifndef AUDCLNT_S_NO_SINGLE_PROCESS
+#define AUDCLNT_S_NO_SINGLE_PROCESS static_cast<HRESULT>(0x0889000DL)
+#endif
 
 #ifndef WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
 #define WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY 4
@@ -59,6 +78,9 @@ using std::max;
 #endif
 #ifndef WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2
 #define WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2 0x00000800
+#endif
+#ifndef WM_DPICHANGED
+#define WM_DPICHANGED 0x02E0
 #endif
 
 #pragma comment(lib, "user32.lib")
@@ -74,7 +96,7 @@ using std::max;
 
 namespace {
 
-constexpr const wchar_t* APP_VERSION = L"1.6.3";
+constexpr const wchar_t* APP_VERSION = L"1.7.1";
 constexpr const wchar_t* VERSION_PROP = L"KuroCatVersion"; // set on the tray owner window so newer builds can take over older ones
 constexpr const wchar_t* TRAY_OWNER_CLASS = L"KuroCatTrayOwnerClass";
 constexpr const wchar_t* OVERLAY_CLASS = L"KuroCatOverlayWindowClass";
@@ -233,6 +255,7 @@ struct RenderedPoseSnapshot {
     int sparkleCount = 0, zzzCount = 0, noteCount = 0;
     int music100 = 0, musicPhase20 = 0, marquee20 = 0;
     int nudge100 = 0; // DSH notice ear-flick progress (see CatPhysics::notifyNudge)
+    int skinSwapMs = -1;
 
     bool operator==(const RenderedPoseSnapshot& o) const {
         return w == o.w && h == o.h &&
@@ -252,17 +275,21 @@ struct RenderedPoseSnapshot {
                tail10 == o.tail10 && purr100 == o.purr100 && happy100 == o.happy100 &&
                sparkleCount == o.sparkleCount && zzzCount == o.zzzCount && noteCount == o.noteCount &&
                music100 == o.music100 && musicPhase20 == o.musicPhase20 && marquee20 == o.marquee20 &&
-               nudge100 == o.nudge100;
+               nudge100 == o.nudge100 &&
+               skinSwapMs == o.skinSwapMs;
     }
 };
 
 struct AppState {
     HWND hwnd = nullptr;
+    bool isRecreatingHwnd = false;
+    bool changelogPending = false;
     HWND menuOwnerHwnd = nullptr; // Non-NOACTIVATE helper window so TrackPopupMenu from tray NEVER fails!
     HICON trayIcon = nullptr;
     NOTIFYICONDATAW nid = {};
 
     CatSettings settings;
+    KeySoundPlayer keySound;
     InputEngine input;
     CatPhysics physics;
     WindowsGamepadInput gamepadInput;
@@ -1193,6 +1220,50 @@ void computeDefaultOrigin(int w, int h, int& outX, int& outY) {
     outY = work.bottom - h - 12;
 }
 
+// Canvas geometry is always the client area, expressed in screen pixels.
+RECT catCanvasRect(HWND hwnd) {
+    RECT rect = {};
+    GetClientRect(hwnd, &rect);
+    POINT origin = {0, 0};
+    ClientToScreen(hwnd, &origin);
+    OffsetRect(&rect, origin.x, origin.y);
+    return rect;
+}
+
+DWORD catWindowStyle(int mode) {
+    // Fixed native frame: the built-in scale controls keep the canvas aspect ratio.
+    return mode == 2 ? (WS_OVERLAPPEDWINDOW & ~(WS_MAXIMIZEBOX | WS_THICKFRAME)) : WS_POPUP;
+}
+
+DWORD catWindowExStyle(const AppState& app) {
+    DWORD ex = app.settings.obsCaptureMode == 2 ? WS_EX_APPWINDOW
+        : WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT
+          | (app.settings.obsCaptureMode == 0 ? WS_EX_TOOLWINDOW : 0);
+    return ex | (app.settings.alwaysOnTop ? WS_EX_TOPMOST : 0);
+}
+
+RECT catOuterRect(HWND hwnd, int mode, DWORD ex, int w, int h) {
+    RECT rect = {0, 0, w, h};
+    if (mode == 2) {
+        using GetDpiFn = UINT (WINAPI*)(HWND);
+        using AdjustFn = BOOL (WINAPI*)(LPRECT, DWORD, BOOL, DWORD, UINT);
+        HMODULE user = GetModuleHandleW(L"user32.dll");
+        auto getDpi = reinterpret_cast<GetDpiFn>(GetProcAddress(user, "GetDpiForWindow"));
+        auto adjust = reinterpret_cast<AdjustFn>(GetProcAddress(user, "AdjustWindowRectExForDpi"));
+        UINT dpi = hwnd && getDpi ? getDpi(hwnd) : 96;
+        if (!adjust || !adjust(&rect, catWindowStyle(mode), FALSE, ex, dpi))
+            AdjustWindowRectEx(&rect, catWindowStyle(mode), FALSE, ex);
+    }
+    return rect;
+}
+
+void setCatClientBounds(AppState& app, int x, int y, int w, int h, HWND after, UINT flags) {
+    RECT outer = catOuterRect(app.hwnd, app.settings.obsCaptureMode,
+        static_cast<DWORD>(GetWindowLongPtrW(app.hwnd, GWL_EXSTYLE)), w, h);
+    SetWindowPos(app.hwnd, after, x + outer.left, y + outer.top,
+        outer.right - outer.left, outer.bottom - outer.top, flags);
+}
+
 void applyWindowScaleAndPosition(AppState& app, bool anchorBottomCenter, bool persist = true) {
     int newW = (int)std::round(CatPhysics::CanvasWidth * app.settings.scale);
     int newH = (int)std::round(CatPhysics::CanvasHeight * app.settings.scale);
@@ -1201,7 +1272,7 @@ void applyWindowScaleAndPosition(AppState& app, bool anchorBottomCenter, bool pe
     int y = app.settings.posY;
     if (anchorBottomCenter && app.hwnd) {
         RECT r = {};
-        GetWindowRect(app.hwnd, &r);
+        r = catCanvasRect(app.hwnd);
         int oldMidX = (r.left + r.right) / 2;
         int oldBotY = r.bottom;
         x = oldMidX - newW / 2;
@@ -1221,7 +1292,7 @@ void applyWindowScaleAndPosition(AppState& app, bool anchorBottomCenter, bool pe
 
     bool updateBlockingTopmost = (app.updateWnd && IsWindow(app.updateWnd) && IsWindowVisible(app.updateWnd) && !IsIconic(app.updateWnd));
     bool wantTopmost = app.settings.alwaysOnTop
-        && !(app.settings.obsCaptureMode > 0 && app.settings.obsHideDesktop)
+        && !(app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop)
         && !(app.dressingRoom && IsWindowVisible(app.dressingRoom) && !IsIconic(app.dressingRoom))
         && !updateBlockingTopmost;
     HWND insertAfter = wantTopmost ? HWND_TOPMOST : (updateBlockingTopmost ? app.updateWnd : HWND_NOTOPMOST);
@@ -1229,7 +1300,8 @@ void applyWindowScaleAndPosition(AppState& app, bool anchorBottomCenter, bool pe
         SetWindowPos(app.hwnd, HWND_NOTOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }
-    SetWindowPos(app.hwnd, insertAfter, x, y, newW, newH, SWP_NOACTIVATE);
+    setCatClientBounds(app, x, y, newW, newH, insertAfter, SWP_NOACTIVATE);
+    app.forceRedraw = true;
     app.notifyBubble.setScale(app.settings.scale);
     app.lyricsBubble.setScale(app.settings.scale);
     app.lyricsBubble.follow(app.hwnd);
@@ -1242,7 +1314,7 @@ void applyWindowScaleAndPosition(AppState& app, bool anchorBottomCenter, bool pe
 
 bool shouldCatBeTopmost(const AppState& app) {
     if (!app.settings.alwaysOnTop) return false;
-    if (app.settings.obsCaptureMode > 0 && app.settings.obsHideDesktop) return false;
+    if (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop) return false;
     if (app.dressingRoom && IsWindowVisible(app.dressingRoom) && !IsIconic(app.dressingRoom)) return false;
     if (app.updateWnd && IsWindow(app.updateWnd) && IsWindowVisible(app.updateWnd) && !IsIconic(app.updateWnd)) return false;
     return true;
@@ -1309,15 +1381,12 @@ void restoreTopmostAfterUpdateDialog(AppState& app) {
 void applyOBSMode(AppState& app);
 
 void recoverAfterSystemEvent(AppState& app) {
-    if (!app.hwnd) return;
+    if (!app.hwnd || app.isRecreatingHwnd) return;
     double now = nowSeconds();
     app.input.resetAllState();
     app.input.registerRawInput(app.hwnd);
     app.gamepadInput.start(app.hwnd);
     app.input.installKeyboardHook(app.hwnd, true);
-    if (app.settings.obsCaptureMode > 0 && app.settings.obsHideDesktop) {
-        applyOBSMode(app);
-    }
     app.input.lastMouseMoveTime = now; // wake the cat up so it visibly greets the user again
     app.destroyBuffer();
     app.ulwFailures = 0;
@@ -1330,12 +1399,39 @@ void recoverAfterSystemEvent(AppState& app) {
     KillTimer(app.hwnd, TIMER_RENDER);
     SetTimer(app.hwnd, TIMER_RENDER, 16, nullptr);
     if (app.isVisible && !app.hiddenByFullscreen) ShowWindow(app.hwnd, SW_SHOWNOACTIVATE);
-    applyWindowScaleAndPosition(app, false, false);
+    if (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop) applyOBSMode(app);
+    else applyWindowScaleAndPosition(app, false, false);
+    app.forceRedraw = true;
     app.pendingTopmostTime = now + 1.5; // some games re-assert topmost shortly after a mode switch
 }
 
-/// Detect audible playback on an unmuted render endpoint with an active application session.
-static bool isSystemAudioPlaying() {
+/// Resolve the lowercase-ready UTF-8 executable basename for `pid` (e.g. "cloudmusic.exe").
+/// Returns empty string if the process cannot be queried or has exited.
+static std::string queryProcessExeBasenameUtf8(DWORD pid) {
+    if (pid == 0) return {};
+    HANDLE hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!hProc) return {};
+    wchar_t pathBuf[MAX_PATH * 2] = {};
+    DWORD pathLen = static_cast<DWORD>(sizeof(pathBuf) / sizeof(pathBuf[0]));
+    const BOOL ok = QueryFullProcessImageNameW(hProc, 0, pathBuf, &pathLen);
+    CloseHandle(hProc);
+    if (!ok || pathLen == 0) return {};
+    std::wstring full(pathBuf, pathLen);
+    const size_t sep = full.find_last_of(L"\\/");
+    const std::wstring base = (sep == std::wstring::npos) ? full : full.substr(sep + 1);
+    if (base.empty()) return {};
+    const int needed = WideCharToMultiByte(CP_UTF8, 0, base.data(), static_cast<int>(base.size()),
+                                           nullptr, 0, nullptr, nullptr);
+    if (needed <= 0) return {};
+    std::string utf8(static_cast<size_t>(needed), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, base.data(), static_cast<int>(base.size()),
+                        utf8.data(), needed, nullptr, nullptr);
+    return utf8;
+}
+
+/// Detect audible playback strictly from a trusted dedicated music player session on an unmuted
+/// render endpoint. Always excludes KuroCat itself, system sounds, and arbitrary audio apps.
+static bool isTrustedMusicAppPlaying() {
     IMMDeviceEnumerator* enumerator = nullptr;
     HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
                                   __uuidof(IMMDeviceEnumerator), (void**)&enumerator);
@@ -1361,6 +1457,7 @@ static bool isSystemAudioPlaying() {
         return false;
     }
 
+    const DWORD ownPid = GetCurrentProcessId();
     UINT devCount = 0;
     collection->GetCount(&devCount);
     bool found = false;
@@ -1385,15 +1482,6 @@ static bool isSystemAudioPlaying() {
             continue;
         }
 
-        // Browser and offloaded audio may only appear on the endpoint meter.
-        bool endpointAudible = false;
-        IAudioMeterInformation* epMeter = nullptr;
-        if (SUCCEEDED(device->Activate(__uuidof(IAudioMeterInformation), CLSCTX_ALL, nullptr, (void**)&epMeter)) && epMeter) {
-            float peak = 0.0f;
-            endpointAudible = SUCCEEDED(epMeter->GetPeakValue(&peak)) && peak > 0.00015f;
-            epMeter->Release();
-        }
-
         IAudioSessionManager2* mgr = nullptr;
         if (SUCCEEDED(device->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, nullptr, (void**)&mgr)) && mgr) {
             IAudioSessionEnumerator* sessionEnum = nullptr;
@@ -1405,32 +1493,40 @@ static bool isSystemAudioPlaying() {
                     if (FAILED(sessionEnum->GetSession(i, &ctrl)) || !ctrl) continue;
                     AudioSessionState st = AudioSessionStateInactive;
                     if (SUCCEEDED(ctrl->GetState(&st)) && st == AudioSessionStateActive) {
-                        bool isSystemSound = false;
+                        bool isTrustedPlayer = false;
                         IAudioSessionControl2* ctrl2 = nullptr;
                         if (SUCCEEDED(ctrl->QueryInterface(__uuidof(IAudioSessionControl2), (void**)&ctrl2)) && ctrl2) {
-                            if (ctrl2->IsSystemSoundsSession() == S_OK) isSystemSound = true;
+                            const bool isSys = (ctrl2->IsSystemSoundsSession() == S_OK);
+                            DWORD pid = 0;
+                            const HRESULT pidHr = ctrl2->GetProcessId(&pid);
+                            if (!isSys && SUCCEEDED(pidHr) && pidHr != AUDCLNT_S_NO_SINGLE_PROCESS &&
+                                pid != 0 && pid != ownPid) {
+                                const std::string exeName = queryProcessExeBasenameUtf8(pid);
+                                isTrustedPlayer = kuro_music::isTrustedWindowsMusicExe(exeName);
+                            }
                             ctrl2->Release();
                         }
-                        bool sessionMuted = false;
-                        float sessionVolume = 1.0f;
-                        ISimpleAudioVolume* sVol = nullptr;
-                        if (SUCCEEDED(ctrl->QueryInterface(__uuidof(ISimpleAudioVolume), (void**)&sVol)) && sVol) {
-                            BOOL sm = FALSE;
-                            if (SUCCEEDED(sVol->GetMute(&sm)) && sm) sessionMuted = true;
-                            float sv = 1.0f;
-                            if (SUCCEEDED(sVol->GetMasterVolume(&sv))) sessionVolume = sv;
-                            sVol->Release();
-                        }
-                        if (!isSystemSound && !sessionMuted && sessionVolume > 0.001f) {
-                            float sessionPeak = 0.0f;
-                            bool sessionAudible = false;
-                            IAudioMeterInformation* sMeter = nullptr;
-                            if (SUCCEEDED(ctrl->QueryInterface(__uuidof(IAudioMeterInformation), (void**)&sMeter)) && sMeter) {
-                                sessionAudible = SUCCEEDED(sMeter->GetPeakValue(&sessionPeak)) && sessionPeak > 0.0001f;
-                                sMeter->Release();
+                        if (isTrustedPlayer) {
+                            bool sessionMuted = false;
+                            float sessionVolume = 1.0f;
+                            ISimpleAudioVolume* sVol = nullptr;
+                            if (SUCCEEDED(ctrl->QueryInterface(__uuidof(ISimpleAudioVolume), (void**)&sVol)) && sVol) {
+                                BOOL sm = FALSE;
+                                if (SUCCEEDED(sVol->GetMute(&sm)) && sm) sessionMuted = true;
+                                float sv = 1.0f;
+                                if (SUCCEEDED(sVol->GetMasterVolume(&sv))) sessionVolume = sv;
+                                sVol->Release();
                             }
-                            // An active session can keep submitting silence indefinitely.
-                            found = sessionAudible || endpointAudible;
+                            if (!sessionMuted && sessionVolume > 0.001f) {
+                                float sessionPeak = 0.0f;
+                                IAudioMeterInformation* sMeter = nullptr;
+                                if (SUCCEEDED(ctrl->QueryInterface(__uuidof(IAudioMeterInformation), (void**)&sMeter)) && sMeter) {
+                                    if (SUCCEEDED(sMeter->GetPeakValue(&sessionPeak)) && sessionPeak > 0.0001f) {
+                                        found = true;
+                                    }
+                                    sMeter->Release();
+                                }
+                            }
                         }
                     }
                     ctrl->Release();
@@ -1465,10 +1561,10 @@ void housekeeping(AppState& app) {
     }
 
     bool fullscreenFg = isForegroundFullscreen(app.hwnd);
-    bool obsBg = (app.settings.obsCaptureMode > 0 && app.settings.obsHideDesktop);
+    bool obsBg = (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop);
 
     // Fullscreen auto-hide (PPT slideshow, fullscreen video, games)
-    if (app.isVisible && app.settings.autoHideFullscreen && !obsBg) {
+    if (app.isVisible && app.settings.autoHideFullscreen && app.settings.obsCaptureMode == 0) {
         if (fullscreenFg) {
             if (!app.hiddenByFullscreen) {
                 app.hiddenByFullscreen = true;
@@ -1491,7 +1587,7 @@ void housekeeping(AppState& app) {
         }
     }
 
-    const bool effectivelyVisible = app.isVisible && !app.hiddenByFullscreen;
+    const bool effectivelyVisible = app.isVisible && !app.hiddenByFullscreen && !IsIconic(app.hwnd);
 
     // Rendering stalled for >2s while visible (e.g. the layered window lost its surface): self-heal.
     if (effectivelyVisible && app.lastRenderTime > 0.0 && now - app.lastRenderTime > 2.0) {
@@ -1548,6 +1644,7 @@ void quitApp(AppState& app) {
 }
 
 void setClickThrough(HWND hwnd, bool transparent) {
+    if (g_app && hwnd == g_app->hwnd && g_app->settings.obsCaptureMode == 2) transparent = false;
     LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
     bool isTrans = (ex & WS_EX_TRANSPARENT) != 0;
     if (isTrans != transparent) {
@@ -1557,41 +1654,120 @@ void setClickThrough(HWND hwnd, bool transparent) {
     }
 }
 
-void applyOBSMode(AppState& app) {
-    if (!app.hwnd) return;
-    LONG_PTR ex = GetWindowLongPtrW(app.hwnd, GWL_EXSTYLE);
-    bool wantToolWindow = (app.settings.obsCaptureMode == 0);
-    bool wantLayered = (app.settings.obsCaptureMode != 2);
-    bool isToolWindow = (ex & WS_EX_TOOLWINDOW) != 0;
-    bool isLayered = (ex & WS_EX_LAYERED) != 0;
-    bool styleChanged = (wantToolWindow != isToolWindow || wantLayered != isLayered);
-    if (styleChanged) {
-        if (wantToolWindow) ex |= WS_EX_TOOLWINDOW;
-        else ex &= ~WS_EX_TOOLWINDOW;
-        if (wantLayered) ex |= WS_EX_LAYERED;
-        else ex &= ~WS_EX_LAYERED;
-        if (app.settings.obsCaptureMode == 2 && !app.settings.fullClickThrough) {
-            ex &= ~WS_EX_TRANSPARENT;
-        }
-        bool wasVis = app.isVisible && !app.hiddenByFullscreen;
-        if (wasVis) ShowWindow(app.hwnd, SW_HIDE);
-        SetWindowLongPtrW(app.hwnd, GWL_EXSTYLE, ex);
-        SetWindowPos(app.hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-        if (wasVis) ShowWindow(app.hwnd, SW_SHOWNOACTIVATE);
+void tickAndRender(AppState& app);
+void allowDropsWhenElevated(HWND hwnd);
+void refreshSettingsWindow(AppState& app);
+
+HWND createCatWindow(AppState& app, int x, int y) {
+    if (app.settings.obsCaptureMode != 1) app.settings.obsHideDesktop = false;
+    int w = (int)std::round(CatPhysics::CanvasWidth * app.settings.scale);
+    int h = (int)std::round(CatPhysics::CanvasHeight * app.settings.scale);
+    DWORD ex = catWindowExStyle(app);
+    RECT outer = catOuterRect(nullptr, app.settings.obsCaptureMode, ex, w, h);
+    return CreateWindowExW(ex, OVERLAY_CLASS, L"KuroCat", catWindowStyle(app.settings.obsCaptureMode),
+        x + outer.left, y + outer.top, outer.right - outer.left, outer.bottom - outer.top,
+        nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+}
+
+bool recreateCatWindow(AppState& app) {
+    HWND old = app.hwnd;
+    const int oldMode = (GetWindowLongPtrW(old, GWL_STYLE) & WS_CAPTION) ? 2
+        : ((GetWindowLongPtrW(old, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) ? 0 : 1);
+    RECT bounds = catCanvasRect(old);
+    int x = bounds.left, y = bounds.top;
+    // Hidden transparent capture geometry must never become the live window's position.
+    if (app.settings.obsCaptureMode == 2) {
+        x = app.settings.posX; y = app.settings.posY;
+        if (x == -99999 || y == -99999)
+            computeDefaultOrigin(app.bufW, app.bufH, x, y);
     }
-    bool hideDesk = (app.settings.obsCaptureMode > 0 && app.settings.obsHideDesktop);
-    if (hideDesk) {
-        // Keep 1px inside virtual screen edge so DWM continuously composites live frames for both WGC and BitBlt,
-        // while staying tucked behind all windows (HWND_BOTTOM) and virtually invisible on the desktop.
+    // Persist the actual client origin when leaving a native caption drag.
+    if (oldMode == 2) {
+        app.settings.posX = bounds.left;
+        app.settings.posY = bounds.top;
+    }
+    app.isRecreatingHwnd = true;
+    HWND replacement = createCatWindow(app, x, y);
+    if (!replacement) {
+        app.isRecreatingHwnd = false;
+        app.settings.obsCaptureMode = oldMode;
+        app.settings.saveToRegistry();
+        return false; // Keep the old, still live HWND if allocation fails.
+    }
+    KillTimer(old, TIMER_RENDER);
+    KillTimer(old, TIMER_CHANGELOG);
+    if (app.sessionNotifyRegistered) WTSUnRegisterSessionNotification(old);
+    app.sessionNotifyRegistered = false;
+    if (GetCapture() == old) ReleaseCapture();
+    app.input.resetAllState();
+    app.isDragging = false;
+    app.dragMouseButton = 0;
+    app.activeResizeCorner = -1;
+    app.isRotating = app.rotateMoved = app.rButtonDown = false;
+    app.pendingMenuAfterAlt = false;
+    app.pendingMenuAltUpTime = 0;
+    app.pendingMenuPt = {};
+    app.resizeAnchorScreenPt = {};
+    app.rButtonDownCursor = {};
+    app.dragStartCursor = {};
+    app.dragStartWinOrigin = {};
+    app.inContextMenu = false;
+    app.hasLastHover = false;
+    app.physics.setDragging(false);
+    app.hiddenByFullscreen = false;
+    DragAcceptFiles(old, FALSE);
+    DestroyWindow(old); // WM_DESTROY must not tear down process-wide resources.
+    app.hwnd = replacement;
+    app.isRecreatingHwnd = false;
+    DragAcceptFiles(replacement, TRUE);
+    allowDropsWhenElevated(replacement);
+    app.input.registerRawInput(replacement);
+    app.gamepadInput.start(replacement);
+    app.input.installKeyboardHook(replacement, true);
+    app.sessionNotifyRegistered = WTSRegisterSessionNotification(replacement, NOTIFY_FOR_THIS_SESSION) != FALSE;
+    applyWindowScaleAndPosition(app, false, false);
+    app.destroyBuffer();
+    app.forceRedraw = true;
+    app.nextFrameTime = 0;
+    app.lastTickTime = nowSeconds();
+    const bool wasVisible = app.isVisible;
+    app.isVisible = true;
+    tickAndRender(app); // Populate the opaque DIB before exposing the fresh HWND.
+    app.isVisible = wasVisible;
+    if (app.isVisible)
+        ShowWindow(replacement, app.settings.obsCaptureMode == 2 ? SW_SHOW : SW_SHOWNOACTIVATE);
+    SetTimer(replacement, TIMER_RENDER, 16, nullptr);
+    if (app.changelogPending) SetTimer(replacement, TIMER_CHANGELOG, 1200, nullptr);
+    return true;
+}
+
+void applyOBSMode(AppState& app) {
+    if (!app.hwnd || app.isRecreatingHwnd) return;
+    bool isWindowMode = (GetWindowLongPtrW(app.hwnd, GWL_STYLE) & WS_CAPTION) != 0;
+    if (isWindowMode != (app.settings.obsCaptureMode == 2)) {
+        if (!recreateCatWindow(app)) return;
+    } else if (app.settings.obsCaptureMode != 2) {
+        LONG_PTR ex = GetWindowLongPtrW(app.hwnd, GWL_EXSTYLE);
+        if (app.settings.obsCaptureMode == 0) ex |= WS_EX_TOOLWINDOW;
+        else ex &= ~WS_EX_TOOLWINDOW;
+        SetWindowLongPtrW(app.hwnd, GWL_EXSTYLE, ex);
+        SetWindowPos(app.hwnd, nullptr, 0, 0, 0, 0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    }
+    if (app.settings.obsCaptureMode != 1) app.settings.obsHideDesktop = false;
+    if (app.settings.obsCaptureMode > 0 && app.hiddenByFullscreen) {
+        app.hiddenByFullscreen = false;
+        if (app.isVisible) ShowWindow(app.hwnd, app.settings.obsCaptureMode == 2 ? SW_SHOW : SW_SHOWNOACTIVATE);
+    }
+    if (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop) {
         int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN) - 1;
         int offY = GetSystemMetrics(SM_YVIRTUALSCREEN) + GetSystemMetrics(SM_CYVIRTUALSCREEN) - 1;
         SetWindowPos(app.hwnd, HWND_BOTTOM, offX, offY, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
     } else {
         applyWindowScaleAndPosition(app, false);
     }
-    if (styleChanged) {
-        RedrawWindow(app.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW | RDW_FRAME);
-    }
+    app.forceRedraw = true;
+    app.settings.saveToRegistry();
 }
 
 // MARK: - Skins (built-in coats + imported .kurocat files)
@@ -2471,8 +2647,13 @@ enum CtrlId : int {
     ID_CHK_LEGENDS,
     ID_CHK_MARQUEE,
     ID_CHK_LEVEL_KEYBOARD,
+    ID_CHK_SKIN_SWAP,
     ID_TYPING_LIMB_COMBO,
     ID_TABLET_COMBO,
+    ID_KEY_SOUND_COMBO,
+    ID_KEY_SOUND_VOLUME_COMBO,
+    ID_PURR_MODE_COMBO,
+    ID_PURR_VOLUME_COMBO,
     ID_CHK_TOPMOST,
     ID_CHK_AUTOHIDE_FS,
     ID_CHK_AUTO_HEADPHONES,
@@ -2495,6 +2676,16 @@ enum CtrlId : int {
     ID_TAB_2,
     ID_HEADER_SUB
 };
+
+// Windows has no slider control in this window, so volume is a 5-step dropdown.
+static constexpr int kKeySoundVolumeSteps = 5;
+static constexpr int kKeySoundVolumeLevels[kKeySoundVolumeSteps] = {20, 40, 60, 80, 100};
+static int keySoundVolumeIndex(int volume) {
+    int best = 0;
+    for (int i = 1; i < kKeySoundVolumeSteps; ++i)
+        if (std::abs(kKeySoundVolumeLevels[i] - volume) < std::abs(kKeySoundVolumeLevels[best] - volume)) best = i;
+    return best;
+}
 
 bool isWindowsDarkMode() {
     HKEY hKey = nullptr;
@@ -2650,6 +2841,7 @@ void rebuildCombosAndSync(AppState& app) {
     setChk(ID_CHK_LEGENDS, app.settings.showKeyLegends);
     setChk(ID_CHK_MARQUEE, app.settings.keyboardMarquee);
     setChk(ID_CHK_LEVEL_KEYBOARD, app.settings.levelKeyboard);
+    setChk(ID_CHK_SKIN_SWAP, app.settings.skinSwapAnimation);
     setChk(ID_CHK_TOPMOST, app.settings.alwaysOnTop);
     setChk(ID_CHK_AUTOHIDE_FS, app.settings.autoHideFullscreen);
     setChk(ID_CHK_AUTO_HEADPHONES, app.settings.autoHeadphonesOnMusic);
@@ -2657,7 +2849,7 @@ void rebuildCombosAndSync(AppState& app) {
     setChk(ID_CHK_AUTOSTART, isAutoStartEnabled());
     setChk(ID_CHK_RUN_ADMIN, app.settings.runAsAdmin);
     setChk(ID_CHK_OBS_HIDE, app.settings.obsHideDesktop);
-    EnableWindow(GetDlgItem(hwnd, ID_CHK_OBS_HIDE), app.settings.obsCaptureMode != 0);
+    EnableWindow(GetDlgItem(hwnd, ID_CHK_OBS_HIDE), app.settings.obsCaptureMode == 1);
     EnableWindow(GetDlgItem(hwnd, ID_BTN_RELAUNCH_ADMIN), !app.isElevated);
 
     int limbIdx = app.settings.footEasterEgg
@@ -2665,6 +2857,14 @@ void rebuildCombosAndSync(AppState& app) {
         : (app.settings.tailEasterEgg ? 2 : 3);
     SendMessageW(GetDlgItem(hwnd, ID_TYPING_LIMB_COMBO), CB_SETCURSEL, (WPARAM)limbIdx, 0);
     SendMessageW(GetDlgItem(hwnd, ID_TABLET_COMBO), CB_SETCURSEL, (WPARAM)app.settings.tabletMode, 0);
+    SendMessageW(GetDlgItem(hwnd, ID_KEY_SOUND_COMBO), CB_SETCURSEL, (WPARAM)app.settings.keySoundProfile, 0);
+    SendMessageW(GetDlgItem(hwnd, ID_KEY_SOUND_VOLUME_COMBO), CB_SETCURSEL,
+                 (WPARAM)keySoundVolumeIndex(app.settings.keySoundVolume), 0);
+    EnableWindow(GetDlgItem(hwnd, ID_KEY_SOUND_VOLUME_COMBO), app.settings.keySoundProfile != 0);
+    SendMessageW(GetDlgItem(hwnd, ID_PURR_MODE_COMBO), CB_SETCURSEL, (WPARAM)app.settings.purrMode, 0);
+    SendMessageW(GetDlgItem(hwnd, ID_PURR_VOLUME_COMBO), CB_SETCURSEL,
+                 (WPARAM)keySoundVolumeIndex(app.settings.purrVolume), 0);
+    EnableWindow(GetDlgItem(hwnd, ID_PURR_VOLUME_COMBO), app.settings.purrMode != 0);
     SendMessageW(GetDlgItem(hwnd, ID_OBS_COMBO), CB_SETCURSEL, (WPARAM)app.settings.obsCaptureMode, 0);
     SendMessageW(GetDlgItem(hwnd, ID_LANG_COMBO), CB_SETCURSEL, (WPARAM)std::clamp(app.settings.language, 0, 2), 0);
 
@@ -3087,9 +3287,31 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                 } else if (id == ID_TABLET_COMBO && sel <= 2) {
                     app->settings.tabletMode = sel;
                     app->settings.saveToRegistry();
+                } else if (id == ID_KEY_SOUND_COMBO && sel >= 0 && sel <= 4) {
+                    app->settings.keySoundProfile = sel;
+                    app->settings.saveToRegistry();
+                    app->keySound.configure(app->settings.keySoundProfile, app->settings.keySoundVolume);
+                    app->keySound.preview();
+                    EnableWindow(GetDlgItem(hwnd, ID_KEY_SOUND_VOLUME_COMBO), sel != 0);
+                } else if (id == ID_KEY_SOUND_VOLUME_COMBO && sel >= 0 && sel < kKeySoundVolumeSteps) {
+                    app->settings.keySoundVolume = kKeySoundVolumeLevels[sel];
+                    app->settings.saveToRegistry();
+                    app->keySound.configure(app->settings.keySoundProfile, app->settings.keySoundVolume);
+                    app->keySound.preview();
+                } else if (id == ID_PURR_MODE_COMBO && sel >= 0 && sel <= 2) {
+                    app->settings.purrMode = sel;
+                    app->settings.saveToRegistry();
+                    app->keySound.configurePurr(app->settings.purrMode, app->settings.purrVolume);
+                    app->keySound.previewPurr();
+                    EnableWindow(GetDlgItem(hwnd, ID_PURR_VOLUME_COMBO), sel != 0);
+                } else if (id == ID_PURR_VOLUME_COMBO && sel >= 0 && sel < kKeySoundVolumeSteps) {
+                    app->settings.purrVolume = kKeySoundVolumeLevels[sel];
+                    app->settings.saveToRegistry();
+                    app->keySound.configurePurr(app->settings.purrMode, app->settings.purrVolume);
+                    app->keySound.previewPurr();
                 } else if (id == ID_OBS_COMBO && sel <= 2) {
                     app->settings.obsCaptureMode = sel;
-                    if (sel == 0) app->settings.obsHideDesktop = false;
+                    if (sel != 1) app->settings.obsHideDesktop = false;
                     app->settings.saveToRegistry();
                     applyOBSMode(*app);
                     refreshSettingsWindow(*app);
@@ -3203,6 +3425,10 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                         KeyboardLayout::levelKeyboard() = app->settings.levelKeyboard;
                         app->settings.saveToRegistry();
                         break;
+                    case ID_CHK_SKIN_SWAP:
+                        app->settings.skinSwapAnimation = isChk(id);
+                        app->settings.saveToRegistry();
+                        break;
                     case ID_CHK_TOPMOST:
                         app->settings.alwaysOnTop = isChk(id);
                         applyWindowScaleAndPosition(*app, false, true);
@@ -3244,7 +3470,7 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                         if (!app->isElevated && relaunchSelfElevated(L"--takeover --no-elevate")) quitApp(*app);
                         break;
                     case ID_CHK_OBS_HIDE:
-                        app->settings.obsHideDesktop = isChk(id);
+                        app->settings.obsHideDesktop = app->settings.obsCaptureMode == 1 && isChk(id);
                         app->settings.saveToRegistry();
                         applyOBSMode(*app);
                         break;
@@ -3316,7 +3542,7 @@ void showSettingsWindow(AppState& app) {
     float dpiScale = GetDeviceCaps(screen, LOGPIXELSY) / 96.0f;
     ReleaseDC(nullptr, screen);
 
-    const int W = 520, H = 570;
+    const int W = 520, H = 604;
     const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
     RECT frameRc = { 0, 0, 0, 0 };
     AdjustWindowRectEx(&frameRc, style, FALSE, 0);
@@ -3465,15 +3691,49 @@ void showSettingsWindow(AppState& app) {
         y += dy;
         addTabCtrl(1, L"BUTTON", tr(L"始终保持狩猎姿态", L"Always Stay in Hunting Pose", L"Всегда в охотничьей позе"),
                    BS_AUTOCHECKBOX | WS_TABSTOP, xL, y, 220, 22, ID_CHK_ALWAYS_HUNT);
-        addTabCtrl(1, L"BUTTON", tr(L"显示 DSH 通知气泡", L"Show DSH Notify Bubble", L"Показывать уведомления DSH"),
-                   BS_AUTOCHECKBOX | WS_TABSTOP, xR, y, 216, 22, ID_CHK_DSH_NOTIFY);
+        addTabCtrl(1, L"BUTTON", tr(L"换肤动画（新猫滑入并顶头换位）", L"Skin Swap Animation", L"Анимация смены скина"),
+                   BS_AUTOCHECKBOX | WS_TABSTOP, xR, y, 216, 22, ID_CHK_SKIN_SWAP);
         y += dy + 6;
         addTabCtrl(1,L"STATIC",tr(L"手柄模式",L"Gamepad Layout",L"Геймпад"),SS_LEFT,xL,y+3,96,20,0);
         const auto padCb = addTabCtrl(1,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_TABSTOP,140,y,344,160,ID_GAMEPAD_COMBO);
         fillGamepadSettings(padCb,lang);
         y += dy;
+
+        // 本仓库新增的两项 Windows 专属开关（DSH 通知气泡 / 网易云歌词气泡）。
+        addTabCtrl(1, L"BUTTON", tr(L"显示 DSH 通知气泡", L"Show DSH Notify Bubble", L"Показывать уведомления DSH"),
+                   BS_AUTOCHECKBOX | WS_TABSTOP, xL, y, 216, 22, ID_CHK_DSH_NOTIFY);
         addTabCtrl(1, L"BUTTON", tr(L"显示网易云音乐歌词气泡", L"Show NetEase Lyrics Bubble", L"Показывать тексты NetEase"),
-                   BS_AUTOCHECKBOX | WS_TABSTOP, xL, y, 260, 22, ID_CHK_NETEASE_LYRICS);
+                   BS_AUTOCHECKBOX | WS_TABSTOP, xR, y, 216, 22, ID_CHK_NETEASE_LYRICS);
+        y += dy + 6;
+
+        // Optional mechanical keyboard sounds (off by default) + volume.
+        addTabCtrl(1, L"STATIC", tr(L"键盘音效", L"Keyboard Sound", L"Звук клавиатуры"), SS_LEFT, xL, y + 3, 96, 20, 0);
+        HWND soundCb = addTabCtrl(1, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP, 140, y, 220, 140, ID_KEY_SOUND_COMBO);
+        SendMessageW(soundCb, CB_ADDSTRING, 0, (LPARAM)tr(L"关闭", L"Off", L"Выкл."));
+        SendMessageW(soundCb, CB_ADDSTRING, 0, (LPARAM)tr(L"红轴（线性 · 沉稳）", L"Linear (Red Switch)", L"Линейные (красные)"));
+        SendMessageW(soundCb, CB_ADDSTRING, 0, (LPARAM)tr(L"茶轴（段落 · 温润）", L"Tactile (Brown Switch)", L"Тактильные (коричневые)"));
+        SendMessageW(soundCb, CB_ADDSTRING, 0, (LPARAM)tr(L"青轴（清脆 · 咔哒）", L"Clicky (Blue Switch)", L"Кликающие (синие)"));
+        SendMessageW(soundCb, CB_ADDSTRING, 0, (LPARAM)tr(L"麻将音（厚润 · 咯哒）", L"Mahjong (Marbly Thock)", L"Маджонг (гулкий клик)"));
+        HWND volCb = addTabCtrl(1, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP, 370, y, 114, 160, ID_KEY_SOUND_VOLUME_COMBO);
+        for (int i = 0; i < kKeySoundVolumeSteps; ++i) {
+            const std::wstring item = std::wstring(tr(L"音量 ", L"Volume ", L"Громкость ")) +
+                                      std::to_wstring(kKeySoundVolumeLevels[i]) + L"%";
+            SendMessageW(volCb, CB_ADDSTRING, 0, (LPARAM)item.c_str());
+        }
+        y += dy + 2;
+
+        // Cat purring sound (pet/sleep by default, or continuous white noise; stops on anger/dizzy).
+        addTabCtrl(1, L"STATIC", tr(L"呼噜声", L"Cat Purring", L"Мурлыканье"), SS_LEFT, xL, y + 3, 96, 20, 0);
+        HWND purrCb = addTabCtrl(1, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP, 140, y, 220, 140, ID_PURR_MODE_COMBO);
+        SendMessageW(purrCb, CB_ADDSTRING, 0, (LPARAM)tr(L"关闭", L"Off", L"Выкл."));
+        SendMessageW(purrCb, CB_ADDSTRING, 0, (LPARAM)tr(L"摸头与睡觉（默认）", L"Pet & Sleep (Default)", L"Поглаживание и сон"));
+        SendMessageW(purrCb, CB_ADDSTRING, 0, (LPARAM)tr(L"常驻白噪音（生气/眩晕停止）", L"Always White Noise", L"Постоянное (белый шум)"));
+        HWND purrVolCb = addTabCtrl(1, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP, 370, y, 114, 160, ID_PURR_VOLUME_COMBO);
+        for (int i = 0; i < kKeySoundVolumeSteps; ++i) {
+            const std::wstring item = std::wstring(tr(L"音量 ", L"Volume ", L"Громкость ")) +
+                                      std::to_wstring(kKeySoundVolumeLevels[i]) + L"%";
+            SendMessageW(purrVolCb, CB_ADDSTRING, 0, (LPARAM)item.c_str());
+        }
     }
 
     // --- Tab 2: System ---
@@ -3502,12 +3762,13 @@ void showSettingsWindow(AppState& app) {
         y += dy + 8;
 
         addTabCtrl(2, L"STATIC", tr(L"OBS \u76F4\u64AD\u6355\u83B7", L"OBS Capture", L"Захват в OBS"), SS_LEFT, xL, y + 3, 96, 20, 0);
-        HWND obsCb = addTabCtrl(2, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP, 140, y, 200, 120, ID_OBS_COMBO);
+        HWND obsCb = addTabCtrl(2, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP, 140, y, 344, 120, ID_OBS_COMBO);
+        SendMessageW(obsCb, CB_SETDROPPEDWIDTH, 610, 0);
         SendMessageW(obsCb, CB_ADDSTRING, 0, (LPARAM)tr(L"\u5173\u95ED\uFF08\u6B63\u5E38\u60AC\u6D6E\uFF09", L"Off (Normal Overlay)", L"Выкл. (обычное окно поверх)"));
-        SendMessageW(obsCb, CB_ADDSTRING, 0, (LPARAM)tr(L"OBS \u900F\u660E\u7A97\u53E3", L"OBS Transparent", L"OBS: прозрачное окно"));
-        SendMessageW(obsCb, CB_ADDSTRING, 0, (LPARAM)tr(L"OBS \u7EFF\u5E55 (#00FF00)", L"OBS Green Screen", L"OBS: хромакей"));
-        addTabCtrl(2, L"BUTTON", tr(L"\u540E\u53F0\u9690\u85CF\u684C\u9762", L"Hide Desktop", L"Скрыть на рабочем столе"), BS_AUTOCHECKBOX | WS_TABSTOP, 350, y + 1, 134, 22, ID_CHK_OBS_HIDE);
-        y += dy + 6;
+        SendMessageW(obsCb, CB_ADDSTRING, 0, (LPARAM)tr(L"透明窗口（OBS / 抖音直播伴侣 WGC）", L"Transparent (OBS / Douyin WGC)", L"Прозрачное (OBS / Douyin WGC)"));
+        SendMessageW(obsCb, CB_ADDSTRING, 0, (LPARAM)tr(L"直播窗口（绿幕 #00FF00，推荐 B站直播姬 / OBS）", L"Live window (#00FF00, recommended for Bilibili / OBS)", L"Окно трансляции (#00FF00, рекомендуется для Bilibili / OBS)"));
+        addTabCtrl(2, L"BUTTON", tr(L"\u540E\u53F0\u9690\u85CF\u684C\u9762", L"Hide Desktop", L"Скрыть на рабочем столе"), BS_AUTOCHECKBOX | WS_TABSTOP, 140, y + 28, 344, 22, ID_CHK_OBS_HIDE);
+        y += dy + 28;
 
         addTabCtrl(2, L"STATIC", tr(L"\u8BED\u8A00 / Language", L"Language", L"Язык / Language"), SS_LEFT, xL, y + 3, 110, 20, 0);
         HWND langCb = addTabCtrl(2, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP, 154, y, 160, 90, ID_LANG_COMBO);
@@ -3837,7 +4098,7 @@ void showUpdateResultWindow(AppState& app,
         SetWindowPos(win, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
     if (app.hwnd && IsWindow(app.hwnd) && app.isVisible && !app.hiddenByFullscreen &&
-        !(app.settings.obsCaptureMode > 0 && app.settings.obsHideDesktop)) {
+        !(app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop)) {
         SetWindowPos(app.hwnd, win, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }
@@ -3869,18 +4130,15 @@ void showChangelogWindow(AppState& app) {
         ? (L"Добро пожаловать в KuroCat v" + std::wstring(APP_VERSION))
         : (L"\u6B22\u8FCE\u4F7F\u7528 KuroCat v" + std::wstring(APP_VERSION) + L"\uFF01\u672C\u6B21\u6838\u5FC3\u5347\u7EA7\uFF1A");
     std::wstring body = pickLang(lang,
-        L"• 全皮肤手柄模式：除小豆泥、大比格两款特殊造型外，所有内置猫及导入皮肤现均支持手柄模式。缠绕手柄的尾巴复用皮肤自身的底色、渐变、条纹环纹与 v2 贴图，并修正右侧绕至正面的衔接。\n\n"
-        L"• Windows 手柄体验修复：首次连接键位选择窗置顶显示不再被后台窗口遮挡；多手柄/虚拟手柄在线时自动锁定当前实际操作的设备，并补充旧版 XInput 与 HID 报告兼容。\n\n"
-        L"• 抬手渐变爪套平滑过渡：修复渐变手臂皮肤在抬手或抓鼠标时出现水平分割线的问题，与坐姿及拎起态保持一致。\n\n"
-        L"• 比格瞳多姿态细节修正：还原源画左右耳与眼眶方向、拉宽眼距并放大常态头部、补齐睡姿后脚与拎起双后脚，拎起时头部保持稳定且四肢与尾巴围绕根部定点摆动。",
-        L"• Gamepad mode for all standard skins: All built-in cats and imported skins (excluding Douni and Beagle) now support gamepad mode. The coiled tail reuses each skin's coat color, gradient, stripes/rings, and v2 tail texture, with a continuous front bridge across the right cheek and bumper.\n\n"
-        L"• Windows gamepad fixes: The first-time layout prompt stays topmost so it won't hide behind games or browsers; active input automatically switches between XInput slots and Raw Input HID devices, with legacy XInput and padded HID report compatibility.\n\n"
-        L"• Smooth paw-cuff gradients: Fixed the hard horizontal seam when reaching or holding the mouse on gradient-arm skins.\n\n"
-        L"• Beagle pose polish: Fixed swapped ears/eyes, widened eye spacing and enlarged sitting head, restored the sleeping hind paw and both lifted hind paws, kept the lifted head steady with root-pivoted limb/tail swings, and added alternating sweat drops when angry.",
-        L"• Геймпад для всех обычных скинов: режим геймпада теперь работает на всех встроенных котах и импортированных скинах (кроме особых стилей Douni и Beagle). Обёрнутый вокруг контроллера хвост повторяет окрас, градиент, полосы и v2-текстуру скина, а дуга спереди плавно соединяется с первым витком.\n\n"
-        L"• Исправления геймпада на Windows: окно выбора раскладки при первом подключении теперь отображается поверх окон; ввод автоматически переключается на активный XInput-слот или HID-контроллер.\n\n"
-        L"• Плавный переход градиента лап: устранена резкая горизонтальная граница при поднятии лапки к мыши на скинах с градиентом.\n\n"
-        L"• Доработка поз Бигля: исправлены перепутанные уши и глаза, расширена посадка глаз и увеличена голова, возвращена задняя лапка во сне и обе задние лапки при поднятии с плавным покачиванием от корня."
+        L"• 专属音乐软件耳机识别：不再被小猫呼噜声、键盘声或系统提示音误触发戴耳机；Windows 改为逐音频会话校验进程与峰值，仅在网易云、Apple Music、QQ 音乐、Spotify、汽水音乐等专用音乐播放器有声音时戴上耳机。\n\n"
+        L"• 键盘音效升级 + 新增「麻将音」：红/茶/青轴改用腔体共振合成并大幅减少吵闹与沙沙白噪感，拉开红轴沉稳与茶轴木质段落差异，设置 → 互动新增「麻将音（厚润 · 咯哒）」。\n\n"
+        L"• 音频与稳定性修复：修复音频设备切换/短暂不可用后永久静音、呼噜音量为 0 仍占声卡、试听释放线程隐患以及异常断流恢复问题。",
+        L"• Dedicated Music-Player Headphone Detection: KuroCat's own purr, key sounds, and system dings no longer trigger headphones; WASAPI checks per-session process identity and meter peaks so headphones appear only for dedicated music players.\n\n"
+        L"• Refined Switch Sounds + New \"Mahjong\" Profile: Damped modal cavity synthesis replaces noisy broadband hiss across Linear / Tactile / Clicky, plus a new \"Mahjong (Marbly Thock)\" switch option.\n\n"
+        L"• Audio Reliability Fixes: Automatically recovers after transient audio device switches, releases the audio device when purr volume is 0, and eliminates preview thread lifetime hazards.",
+        L"• Определение музыкальных плееров: собственное мурлыканье, звук клавиш и системные уведомления больше не включают наушники — WASAPI проверяет процесс и уровень сигнала музыкальных плееров.\n\n"
+        L"• Улучшенный звук клавиш + «Маджонг»: переработан синтез красных, коричневых и синих свитчей (меньше белого шума) и добавлен профиль «Маджонг (гулкий клик)».\n\n"
+        L"• Надёжность звука: восстановление после переключения аудиоустройств и освобождение устройства при нулевой громкости мурлыканья."
     );
     showUpdateResultWindow(
         app, UpdateDialogKind::UpToDate, title, heading, body, false, false,
@@ -4081,6 +4339,23 @@ void showContextMenu(AppState& app, POINT screenPt) {
     AppendMenuW(menu, MF_STRING | (app.settings.levelKeyboard ? MF_CHECKED : 0), CMD_TOGGLE_LEVEL_KEYBOARD,
         tr(L"\u952E\u76D8\u6C34\u5E73\u6446\u653E", L"Level Keyboard", L"Ровная клавиатура"));
 
+    HMENU captureMenu = CreatePopupMenu();
+    AppendMenuW(captureMenu, MF_STRING | (app.settings.obsCaptureMode == 0 ? MF_CHECKED : 0),
+        CMD_OBS_OFF, tr(L"关闭（正常悬浮）", L"Off (Normal Overlay)", L"Выкл. (обычное окно поверх)"));
+    AppendMenuW(captureMenu, MF_STRING | (app.settings.obsCaptureMode == 1 ? MF_CHECKED : 0),
+        CMD_OBS_TRANSPARENT, tr(L"透明窗口（OBS / 抖音直播伴侣 WGC）",
+        L"Transparent (OBS / Douyin WGC)", L"Прозрачное (OBS / Douyin WGC)"));
+    AppendMenuW(captureMenu, MF_STRING | (app.settings.obsCaptureMode == 2 ? MF_CHECKED : 0),
+        CMD_OBS_GREENSCREEN, tr(L"直播窗口（绿幕 #00FF00，推荐 B站直播姬 / OBS）",
+        L"Live window (#00FF00, recommended for Bilibili / OBS)",
+        L"Окно трансляции (#00FF00, рекомендуется для Bilibili / OBS)"));
+    AppendMenuW(captureMenu, MF_STRING | (app.settings.obsCaptureMode == 1 ? 0 : MF_GRAYED)
+        | (app.settings.obsHideDesktop && app.settings.obsCaptureMode == 1 ? MF_CHECKED : 0),
+        CMD_TOGGLE_OBS_HIDE, tr(L"后台隐藏桌面（仅透明窗口）",
+        L"Hide Desktop (transparent only)", L"Скрыть на рабочем столе (только прозрачное)"));
+    AppendMenuW(menu, MF_POPUP, (UINT_PTR)captureMenu,
+        tr(L"直播捕获", L"Live Capture", L"Захват трансляции"));
+
     // Unified Settings window
     AppendMenuW(menu, MF_STRING, CMD_OPEN_SETTINGS, tr(L"\u2699\uFE0F \u8BBE\u7F6E\u2026", L"\u2699\uFE0F Settings...", L"\u2699\uFE0F Настройки..."));
 
@@ -4209,7 +4484,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
             applyOBSMode(app);
             break;
         case CMD_TOGGLE_OBS_HIDE:
-            app.settings.obsHideDesktop = !app.settings.obsHideDesktop;
+            app.settings.obsHideDesktop = app.settings.obsCaptureMode == 1 && !app.settings.obsHideDesktop;
             app.settings.saveToRegistry();
             applyOBSMode(app);
             break;
@@ -4543,7 +4818,7 @@ bool physicsLooksSane(const CatPhysics& p) {
 }
 
 void tickAndRender(AppState& app) {
-    if (!app.isVisible || app.hiddenByFullscreen || !app.hwnd) return;
+    if (!app.isVisible || app.hiddenByFullscreen || !app.hwnd || IsIconic(app.hwnd)) return;
 
     double now = nowSeconds();
     app.lastRenderTime = now;
@@ -4567,7 +4842,7 @@ void tickAndRender(AppState& app) {
     }
 
     RECT wr = {};
-    GetWindowRect(app.hwnd, &wr);
+    wr = catCanvasRect(app.hwnd);
     int w = std::max(1, (int)(wr.right - wr.left));
     int h = std::max(1, (int)(wr.bottom - wr.top));
 
@@ -4579,6 +4854,12 @@ void tickAndRender(AppState& app) {
                      curSkin.renderStyle == SkinRenderStyle::Douni,
                      isClassicBuiltIn,
                      curSkin.renderStyle == SkinRenderStyle::Beagle);
+    app.keySound.updatePurrMood(std::max(app.physics.petHeadIntensity, app.physics.petBodyIntensity),
+                                app.physics.sleepiness,
+                                app.physics.lieIntensity.value,
+                                app.physics.angerIntensity.value,
+                                app.physics.dizzyIntensity.value,
+                                app.physics.scruffDizzyIntensity.value);
     if (!physicsLooksSane(app.physics)) {
         // A single non-finite value would otherwise make every later frame draw nothing (the cat
         // "vanishes" until restart). Rebuild the pose but keep the session statistics.
@@ -4586,6 +4867,7 @@ void tickAndRender(AppState& app) {
         app.physics = CatPhysics();
         app.physics.totalPetSessions = pets;
     }
+    app.physics.skinSwap.update(curSkin, dt, app.settings.skinSwapAnimation);
 
     // Smart Click-Through + Petting Detection
     if (!app.isDragging && app.activeResizeCorner < 0 && !app.isRotating) {
@@ -4700,6 +4982,7 @@ void tickAndRender(AppState& app) {
     curPose.musicPhase20 = (app.physics.musicIntensity > 0.01f) ? (int)std::lround(app.physics.musicPhase * 20.0f) : 0;
     curPose.marquee20 = app.settings.showsKeyboardMarquee() ? (int)std::lround(app.physics.marqueePhase * 20.0f) : 0;
     curPose.nudge100 = (int)std::lround(app.physics.notifyNudge * 100.0f);
+    curPose.skinSwapMs = app.physics.isSkinSwapping() ? (int)std::lround(app.physics.skinSwap.elapsed() * 1000.0f) : -1;
 
     if (!app.forceRedraw && curPose == app.lastRenderedPose) {
         return;
@@ -4707,9 +4990,9 @@ void tickAndRender(AppState& app) {
     app.lastRenderedPose = curPose;
     app.forceRedraw = false;
 
-    // Render 32-bit Premultiplied ARGB frame directly into DIB and present via UpdateLayeredWindow
+    // Share the PARGB DIB between native WM_PAINT capture and transparent layered presentation.
     app.ensureBuffer(w, h);
-    if (!app.memDC || !app.dibBits) return;
+    if (!app.memDC || !app.dibBits) { app.forceRedraw = true; return; }
 
     Gdiplus::Bitmap bmp(w, h, w * 4, PixelFormat32bppPARGB, static_cast<BYTE*>(app.dibBits));
     Gdiplus::Graphics g(&bmp);
@@ -4717,14 +5000,10 @@ void tickAndRender(AppState& app) {
     g.ScaleTransform((float)w / CatPhysics::CanvasWidth, (float)h / CatPhysics::CanvasHeight);
     CatRenderer::draw(g, app.physics, app.settings, activeSkin(app), activeKeyboardSkin(app));
 
-    // Green-screen mode (#00FF00) disables WS_EX_LAYERED so BitBlt / PrintWindow / Bilibili Live / OBS
-    // all capture the solid window directly without black-screen issues; transparent modes use UpdateLayeredWindow.
+    g.Flush(Gdiplus::FlushIntentionSync);
     if (app.settings.obsCaptureMode == 2) {
-        HDC wndDC = GetDC(app.hwnd);
-        if (wndDC) {
-            BitBlt(wndDC, 0, 0, w, h, app.memDC, 0, 0, SRCCOPY);
-            ReleaseDC(app.hwnd, wndDC);
-        }
+        InvalidateRect(app.hwnd, nullptr, FALSE);
+        UpdateWindow(app.hwnd);
         app.ulwFailures = 0;
     } else {
         POINT ptDst = { wr.left, wr.top };
@@ -4759,7 +5038,8 @@ double desiredFrameInterval(const AppState& app, double now) {
                   (now - app.input.lastMouseClickTime < 1.5) ||
                   app.physics.petHeadIntensity > 0.05f ||
                   app.physics.petBodyIntensity > 0.05f ||
-                  app.physics.notifyNudge > 0.01f;
+                  app.physics.notifyNudge > 0.01f ||
+                  app.physics.isSkinSwapping();
     if (active) return FRAME_INTERVAL; // 60 Hz when active
     // Keep the headphone animation at 30 Hz after keyboard and mouse input stops (#52).
     if (app.physics.musicIntensity > 0.01f || app.physics.isMusicPlaying) return 1.0 / 30.0;
@@ -4797,15 +5077,17 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_INPUT_DEVICE_CHANGE:
             if (app) {
                 app->gamepadInput.changed(wParam,reinterpret_cast<HANDLE>(lParam));
+                if (wParam == GIDC_REMOVAL) app->input.removeKeyboardDevice(reinterpret_cast<HANDLE>(lParam));
                 app->input.invalidateDeviceCache();
                 app->forceRedraw = true;
             }
             return 0;
 
         case WM_TIMER:
-            if (wParam == TIMER_RENDER && app) renderIfDue(*app);
-            else if (wParam == TIMER_CHANGELOG && app) {
+            if (wParam == TIMER_RENDER && app && hwnd == app->hwnd) renderIfDue(*app);
+            else if (wParam == TIMER_CHANGELOG && app && hwnd == app->hwnd) {
                 KillTimer(hwnd, TIMER_CHANGELOG);
+                app->changelogPending = false;
                 showChangelogWindow(*app);
             } else if (wParam == TIMER_NOTIFY && app) {
                 if (!app->notifyBubble.tick(1.0 / 60.0)) KillTimer(hwnd, TIMER_NOTIFY);
@@ -4860,7 +5142,6 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         }
 
         case WM_MOVE:
-        case WM_SIZE:
             if (app && hwnd == app->hwnd) {
                 app->notifyBubble.follow(hwnd);
                 app->lyricsBubble.follow(hwnd);
@@ -4895,6 +5176,33 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             }
             return TRUE;
 
+        case WM_SIZE:
+            if (app && hwnd == app->hwnd) {
+                app->forceRedraw = true;
+                app->nextFrameTime = 0;
+                // Keep the floating pills glued to the cat while it is scaled or resized.
+                app->notifyBubble.follow(hwnd);
+                app->lyricsBubble.follow(hwnd);
+            }
+            return 0;
+
+        case WM_EXITSIZEMOVE:
+            if (app && hwnd == app->hwnd) {
+                RECT bounds = catCanvasRect(hwnd);
+                app->settings.posX = bounds.left;
+                app->settings.posY = bounds.top;
+                app->settings.saveToRegistry();
+            }
+            return 0;
+
+        case WM_DPICHANGED:
+            if (app && hwnd == app->hwnd) {
+                // Keep the configured physical canvas size; recompute only the native frame.
+                applyWindowScaleAndPosition(*app, false, false);
+                app->forceRedraw = true;
+            }
+            return 0;
+
         case WM_DISPLAYCHANGE:
             // Fullscreen games often switch resolution; the cat could end up off-screen or with a
             // stale surface. Re-place it (without touching the saved position) and rebuild the buffer.
@@ -4909,7 +5217,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             if (LOWORD(lParam) == HTCLIENT) {
                 if (app && hwnd == app->hwnd && app->settings.isEditMode) {
                     RECT wr = {};
-                    GetWindowRect(hwnd, &wr);
+                    wr = catCanvasRect(hwnd);
                     int w = std::max(1, (int)(wr.right - wr.left));
                     int h = std::max(1, (int)(wr.bottom - wr.top));
                     POINT cur = {};
@@ -4935,7 +5243,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             if (app && hwnd == app->hwnd) {
                 if (app->settings.isEditMode) {
                     RECT wr = {};
-                    GetWindowRect(hwnd, &wr);
+                    wr = catCanvasRect(hwnd);
                     int w = std::max(1, (int)(wr.right - wr.left));
                     int h = std::max(1, (int)(wr.bottom - wr.top));
                     POINT cur = {};
@@ -4957,9 +5265,9 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
         case WM_LBUTTONDOWN: {
             bool altHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
-            if (app && hwnd == app->hwnd && (app->settings.isEditMode || !app->settings.fullClickThrough || altHeld)) {
+            if (app && hwnd == app->hwnd && (app->settings.isEditMode || app->settings.obsCaptureMode == 2 || !app->settings.fullClickThrough || altHeld)) {
                 RECT wr = {};
-                GetWindowRect(hwnd, &wr);
+                wr = catCanvasRect(hwnd);
                 int w = std::max(1, (int)(wr.right - wr.left));
                 int h = std::max(1, (int)(wr.bottom - wr.top));
                 POINT cur = {};
@@ -5008,7 +5316,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_MOUSEMOVE:
             if (app && app->isRotating) {
                 RECT wr = {};
-                GetWindowRect(hwnd, &wr);
+                wr = catCanvasRect(hwnd);
                 int w = std::max(1, (int)(wr.right - wr.left));
                 int h = std::max(1, (int)(wr.bottom - wr.top));
                 POINT cur = {};
@@ -5046,7 +5354,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 int ny = (app->activeResizeCorner == 0 || app->activeResizeCorner == 1)
                     ? (app->resizeAnchorScreenPt.y - nh) : app->resizeAnchorScreenPt.y;
                 app->settings.scale = newScale;
-                SetWindowPos(hwnd, nullptr, nx, ny, nw, nh, SWP_NOZORDER | SWP_NOACTIVATE);
+                setCatClientBounds(*app, nx, ny, nw, nh, nullptr, SWP_NOZORDER | SWP_NOACTIVATE);
                 return 0;
             }
             // When Windows mouse buttons are swapped (SM_SWAPBUTTON), also allow dragging via the
@@ -5060,7 +5368,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 if (std::abs(cur.x - app->rButtonDownCursor.x) >= threshX ||
                     std::abs(cur.y - app->rButtonDownCursor.y) >= threshY) {
                     RECT wr = {};
-                    GetWindowRect(hwnd, &wr);
+                    wr = catCanvasRect(hwnd);
                     app->rButtonDown = false;
                     app->isDragging = true;
                     app->dragMouseButton = 2;
@@ -5079,7 +5387,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                     app->physics.setDragging(false);
                     if (GetCapture() == hwnd) ReleaseCapture();
                     RECT wr = {};
-                    GetWindowRect(hwnd, &wr);
+                    wr = catCanvasRect(hwnd);
                     app->settings.posX = wr.left;
                     app->settings.posY = wr.top;
                     app->settings.saveToRegistry();
@@ -5089,7 +5397,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 POINT cur = {};
                 GetCursorPos(&cur);
                 RECT wr = {};
-                GetWindowRect(hwnd, &wr);
+                wr = catCanvasRect(hwnd);
                 int nx = app->dragStartWinOrigin.x + (cur.x - app->dragStartCursor.x);
                 int ny = app->dragStartWinOrigin.y + (cur.y - app->dragStartCursor.y);
                 float stepDx = (float)(nx - wr.left);
@@ -5099,7 +5407,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 float localDx = stepDx * c - stepDy * s;
                 float localDy = stepDx * s + stepDy * c;
                 app->physics.setDragging(app->settings.enableDragAnimation, app->settings.flipHorizontal ? -localDx : localDx, localDy);
-                SetWindowPos(hwnd, nullptr, nx, ny, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                setCatClientBounds(*app, nx, ny, 0, 0, nullptr, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
             }
             return 0;
 
@@ -5118,7 +5426,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 app->activeResizeCorner = -1;
                 ReleaseCapture();
                 RECT wr = {};
-                GetWindowRect(hwnd, &wr);
+                wr = catCanvasRect(hwnd);
                 app->settings.posX = wr.left;
                 app->settings.posY = wr.top;
                 app->settings.saveToRegistry();
@@ -5131,7 +5439,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 app->physics.setDragging(false);
                 if (GetCapture() == hwnd) ReleaseCapture();
                 RECT wr = {};
-                GetWindowRect(hwnd, &wr);
+                wr = catCanvasRect(hwnd);
                 app->settings.posX = wr.left;
                 app->settings.posY = wr.top;
                 app->settings.saveToRegistry();
@@ -5142,7 +5450,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_MOUSEWHEEL:
             if (app && hwnd == app->hwnd) {
                 bool altHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
-                if (!app->settings.fullClickThrough || altHeld) {
+                if (app->settings.obsCaptureMode == 2 || !app->settings.fullClickThrough || altHeld) {
                     short wheelDelta = GET_WHEEL_DELTA_WPARAM(wParam);
                     if (wheelDelta != 0) {
                         float steps = (float)wheelDelta / (float)WHEEL_DELTA;
@@ -5160,7 +5468,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_RBUTTONDOWN:
             if (app && hwnd == app->hwnd) {
                 bool altHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
-                if (!app->settings.fullClickThrough || altHeld) {
+                if (app->settings.obsCaptureMode == 2 || !app->settings.fullClickThrough || altHeld) {
                     app->rButtonDown = true;
                     GetCursorPos(&app->rButtonDownCursor);
                     SetCapture(hwnd);
@@ -5176,7 +5484,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                     app->physics.setDragging(false);
                     if (GetCapture() == hwnd) ReleaseCapture();
                     RECT wr = {};
-                    GetWindowRect(hwnd, &wr);
+                    wr = catCanvasRect(hwnd);
                     app->settings.posX = wr.left;
                     app->settings.posY = wr.top;
                     app->settings.saveToRegistry();
@@ -5300,15 +5608,30 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         }
 
         case WM_ERASEBKGND:
-            if (app && hwnd == app->hwnd) return 1;
+            if (app && hwnd == app->hwnd) {
+                if (app->settings.obsCaptureMode == 2 && (!app->memDC || !app->dibBits)) {
+                    RECT rect = {};
+                    GetClientRect(hwnd, &rect);
+                    HBRUSH green = CreateSolidBrush(RGB(0, 255, 0));
+                    FillRect((HDC)wParam, &rect, green);
+                    DeleteObject(green);
+                }
+                return 1;
+            }
             break;
 
         case WM_PAINT:
             if (app && hwnd == app->hwnd) {
                 PAINTSTRUCT ps = {};
                 HDC hdc = BeginPaint(hwnd, &ps);
-                if (app->memDC && app->bufW > 0 && app->bufH > 0) {
+                if (app->memDC && app->dibBits && app->bufW > 0 && app->bufH > 0) {
                     BitBlt(hdc, 0, 0, app->bufW, app->bufH, app->memDC, 0, 0, SRCCOPY);
+                } else if (app->settings.obsCaptureMode == 2) {
+                    RECT rect = {};
+                    GetClientRect(hwnd, &rect);
+                    HBRUSH green = CreateSolidBrush(RGB(0, 255, 0));
+                    FillRect(hdc, &rect, green);
+                    DeleteObject(green);
                 }
                 EndPaint(hwnd, &ps);
                 return 0;
@@ -5316,6 +5639,12 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             break;
 
         case WM_PRINT:
+            // Let user32 paint the native frame and translate the HDC to the client
+            // origin before it sends WM_PRINTCLIENT. Direct copying at (0,0) here
+            // would shift the canvas into the caption in full-window captures.
+            if (app && hwnd == app->hwnd && app->settings.obsCaptureMode == 2)
+                return DefWindowProcW(hwnd, msg, wParam, lParam);
+            [[fallthrough]];
         case WM_PRINTCLIENT:
             if (app && hwnd == app->hwnd) {
                 HDC hdc = (HDC)wParam;
@@ -5334,9 +5663,16 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
         case WM_CLOSE:
             if (app && hwnd == app->menuOwnerHwnd) return 0;
+            if (app && hwnd == app->hwnd && app->settings.obsCaptureMode == 2) {
+                app->settings.obsCaptureMode = 0;
+                applyOBSMode(*app);
+                refreshSettingsWindow(*app);
+                return 0;
+            }
             break;
 
         case WM_DESTROY:
+            if (app && app->isRecreatingHwnd) return 0;
             if (hwnd == (app ? app->hwnd : nullptr)) {
                 KillTimer(hwnd, TIMER_RENDER);
                 if (app) {
@@ -5486,6 +5822,17 @@ bool handleNativeSelfUpdateIfRequested() {
     return false;
 }
 
+// Wide keys (space, enter, shift, backspace, caps lock) get the deeper stabilised sound.
+static bool isWideKeySound(PhysicalKey k) {
+    switch (k) {
+    case PhysicalKey::Space: case PhysicalKey::Enter: case PhysicalKey::Backspace:
+    case PhysicalKey::LeftShift: case PhysicalKey::RightShift: case PhysicalKey::CapsLock:
+        return true;
+    default:
+        return false;
+    }
+}
+
 std::wstring layoutKeyBadge(PhysicalKey key, UINT scanCode) {
     const auto fallback = keyBadgeLabel(key);
     if (fallback.size() != 1 || fallback.front() > 0x7f) return {};
@@ -5576,6 +5923,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     AppState app;
     g_app = &app;
     app.settings.loadFromRegistry();
+    app.keySound.configure(app.settings.keySoundProfile, app.settings.keySoundVolume);
+    app.keySound.configurePurr(app.settings.purrMode, app.settings.purrVolume);
     SkinLibrary::customDir() = utf8ToWide(app.settings.customSkinsDir);
     KeyboardLayout::levelKeyboard() = app.settings.levelKeyboard;
     CatSettings::loadStatsFromRegistry(app.statsDay, app.input.totalKeystrokesToday, app.physics.totalPetSessions);
@@ -5621,12 +5970,16 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         auto label = app.settings.showKeyBadges ? layoutKeyBadge(k, scanCode) : std::wstring{};
         app.physics.triggerKeyDown(k, app.settings, activeSkin(app).typingStyle == SkinTypingStyle::Douni,
                                    &app.input.activeKeys, label);
+        app.keySound.keyDown(isWideKeySound(k));
+    };
+    app.input.onKeyUp = [&](PhysicalKey k) {
+        app.keySound.keyUp(isWideKeySound(k));
     };
     app.input.onMouseClick = [&](int btn, bool down) {
         if (down && app.settings.isEditMode && !app.isDragging && !app.isRotating && app.activeResizeCorner < 0) {
-            RECT frame = {};
+            RECT frame = catCanvasRect(app.hwnd);
             POINT cursor = {};
-            if (GetWindowRect(app.hwnd, &frame) && GetCursorPos(&cursor)) {
+            if (GetCursorPos(&cursor)) {
                 const float width = static_cast<float>(frame.right - frame.left);
                 const float height = static_cast<float>(frame.bottom - frame.top);
                 const bool onOverlay = WindowFromPoint(cursor) == app.hwnd;
@@ -5690,20 +6043,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         computeDefaultOrigin(initW, initH, initX, initY);
     }
 
-    DWORD exStyle = (app.settings.obsCaptureMode != 2 ? WS_EX_LAYERED : 0)
-                  | WS_EX_NOACTIVATE
-                  | (app.settings.obsCaptureMode != 2 ? WS_EX_TRANSPARENT : 0)
-                  | (app.settings.obsCaptureMode == 0 ? WS_EX_TOOLWINDOW : 0)
-                  | (app.settings.alwaysOnTop ? WS_EX_TOPMOST : 0);
-
-    app.hwnd = CreateWindowExW(
-        exStyle,
-        wc.lpszClassName,
-        L"KuroCat",
-        WS_POPUP,
-        initX, initY, initW, initH,
-        nullptr, nullptr, hInst, nullptr
-    );
+    app.hwnd = createCatWindow(app, initX, initY);
     if (!app.hwnd) {
         if (app.menuOwnerHwnd) DestroyWindow(app.menuOwnerHwnd);
         Gdiplus::GdiplusShutdown(gdipToken);
@@ -5729,7 +6069,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     app.input.registerRawInput(app.hwnd);
     app.gamepadInput.start(app.hwnd);
     app.input.installKeyboardHook(app.hwnd);
-    if (app.settings.obsCaptureMode > 0 && app.settings.obsHideDesktop) {
+    if (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop) {
         applyOBSMode(app);
     }
     registerTrayIcon(app);
@@ -5746,15 +6086,16 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         startAsyncUpdateCheck(app.menuOwnerHwnd, false, 2500);
     }
 
-    ShowWindow(app.hwnd, SW_SHOWNOACTIVATE);
     app.lastTickTime = nowSeconds();
     tickAndRender(app);
+    ShowWindow(app.hwnd, app.settings.obsCaptureMode == 2 ? SW_SHOW : SW_SHOWNOACTIVATE);
     app.nextFrameTime = nowSeconds() + FRAME_INTERVAL;
     SetTimer(app.hwnd, TIMER_RENDER, 16, nullptr);
     {
         std::string curVerUtf8;
         for (wchar_t ch : std::wstring(APP_VERSION)) curVerUtf8.push_back((char)ch);
         if (app.settings.lastSeenChangelogVersion != curVerUtf8) {
+            app.changelogPending = true;
             SetTimer(app.hwnd, TIMER_CHANGELOG, 1200, nullptr);
         }
     }
@@ -5767,10 +6108,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         while (!app.audioThreadStop.load(std::memory_order_relaxed)) {
             if (app.audioPollingEnabled.load(std::memory_order_relaxed)) {
                 double t = nowSeconds();
-                if (isSystemAudioPlaying()) {
+                if (isTrustedMusicAppPlaying()) {
                     if (sustainedSince == 0.0) sustainedSince = t;
                     lastPlayingSeen = t;
-                    if ((t - sustainedSince) >= 1.2) {
+                    if ((t - sustainedSince) >= 0.8) {
                         app.audioSustainedPlaying.store(true, std::memory_order_relaxed);
                     }
                 } else {

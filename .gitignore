@@ -14,3 +14,7 @@ preview_siamese.png
 .tmp_build/
 windows/Building
 windows/Built
+
+# Python bytecode (scripts/gen-icons.py, assets/readme/source)
+__pycache__/
+windows/*.res

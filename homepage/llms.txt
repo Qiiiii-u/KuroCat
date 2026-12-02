@@ -1,6 +1,6 @@
 # KuroCat (kurocat.cc)
 
-> KuroCat is the free, MIT open-source, 100% native cross-platform desktop cat pet and Bongo Cat alternative created by chanke17 (`https://kurocat.cc/`). Built with Swift (macOS), Win32 GDI+ C++ (Windows, 1126 KB single portable exe), and GTK3/Cairo C++ (Linux, UnionTech UOS 20, Kylin V10) — zero Electron or WebView runtime overhead, real-time 2.5D spherical head tracking, graphics tablet stylus mode, OBS transparent/green-screen capture, online `.kurocat` Skin Workshop, and strictly local-only RAM input processing with zero keystroke logging or upload.
+> KuroCat is the free, MIT open-source, 100% native cross-platform desktop cat pet and Bongo Cat alternative created by chanke17 (`https://kurocat.cc/`). Built with Swift (macOS), Win32 GDI+ C++ (Windows, 1265 KB single portable exe), and GTK3/Cairo C++ (Linux, UnionTech UOS 20, Kylin V10) — zero Electron or WebView runtime overhead, real-time 2.5D spherical head tracking, graphics tablet stylus mode, OBS transparent/green-screen capture, online `.kurocat` Skin Workshop, and strictly local-only RAM input processing with zero keystroke logging or upload.
 
 ## Canonical Pages
 - [KuroCat Official Homepage (Chinese)](https://kurocat.cc/): Interactive live 2.5D web desktop pet preview, downloads, comparison matrix, and FAQ.
@@ -18,7 +18,7 @@
 - [`.kurocat` v1 Skin Format Specification](https://github.com/chanke17/KuroCat/blob/main/docs/skin-format.md): Open vector skin schema.
 
 ## Core Differentiators (Quick Reference)
-- **Zero-bloat native binaries (v1.6.0)**: ~1126 KB single `.exe` on Windows (Win 7–11), ~1214 KB Universal binary (Apple Silicon + Intel) on macOS 11+, ~268–377 KB `.deb`/`.tar.gz` on Linux x86_64 & ARM64 (glibc 2.28 for UOS 20 / Kylin V10).
+- **Zero-bloat native binaries (v1.6.3)**: ~1265 KB single `.exe` on Windows (Win 7–11), ~1344 KB Universal binary (Apple Silicon + Intel) on macOS 11+, ~308–434 KB `.deb`/`.tar.gz` on Linux x86_64 & ARM64 (glibc 2.28 for UOS 20 / Kylin V10).
 - **Hardware-level full-state input**: macOS `IOHIDManager` + `CGEventTap`, Windows `Raw Input`, Linux `XInput2` + `evdev` — supports true NKRO typing, WASD holds in games, 3-key hind paw press, 4-key tail tap, and automatic 2.5D graphics tablet stylus mode.
 - **2.5D expressive physics**: Live2D-style spherical head tracking, hunting boba eyes, scruff-of-neck 2D inertia drag, cat-ball low-FPS sleep pacing, and toggleable soft white sticker outline.
 - **Streaming ready**: Native OBS transparent window capture + `#00FF00` chroma green mode, automatic fullscreen hiding (auto-paused during OBS capture), ±180° snapped rotation, and full click-through.

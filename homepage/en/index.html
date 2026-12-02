@@ -4,11 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>KuroCat Official | Free Open-Source Desktop Cat Pet (All Platforms)</title>
-  <meta name="description" content="KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (850 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, and zero keystroke logging or upload." />
+  <meta name="description" content="KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (1265 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, and zero keystroke logging or upload." />
   <meta name="keywords" content="KuroCat,desktop pet,desktop cat,Bongo Cat alternative,typing cat,OBS overlay cat,macOS desktop pet,Windows desktop pet,Linux desktop pet,open source desktop pet" />
   <meta name="author" content="chanke17" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#C9F240" />
   <meta name="color-scheme" content="light" />
   <link rel="canonical" href="https://kurocat.cc/en/" />
   <link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/" />
@@ -20,16 +20,16 @@
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="zh_CN" />
   <meta property="og:title" content="KuroCat Official | Free Open-Source Desktop Cat Pet (All Platforms)" />
-  <meta property="og:description" content="KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (850 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, and zero keystroke logging or upload." />
+  <meta property="og:description" content="KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (1265 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, and zero keystroke logging or upload." />
   <meta property="og:url" content="https://kurocat.cc/en/" />
-  <meta property="og:image" content="https://kurocat.cc/assets/og-cover.png" />
+  <meta property="og:image" content="https://kurocat.cc/assets/og-cover-en.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="KuroCat open-source native desktop cat website preview with live interactive web pet" />
+  <meta property="og:image:alt" content="KuroCat: a black cat in headphones sits at a keyboard pressing Fn and F1 — a tiny native desktop cat that types, mouses and games along with you" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="KuroCat Official | Free Open-Source Desktop Cat Pet (All Platforms)" />
-  <meta name="twitter:description" content="KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (850 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, and zero keystroke logging or upload." />
-  <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover.png" />
+  <meta name="twitter:description" content="KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (1265 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, and zero keystroke logging or upload." />
+  <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover-en.png" />
 
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
@@ -37,17 +37,17 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
 
-  <link rel="stylesheet" href="../site.css?v=540eab4190" />
+  <link rel="preload" href="../assets/fonts/sour-gummy-900-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../assets/fonts/zcool-kuaile-subset.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../site.css?v=support-20261201" />
   <script>
     document.documentElement.classList.add('js');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('intro');
+      setTimeout(function () { document.documentElement.classList.remove('intro'); }, 4000);
+    }
     window.KUROCAT_ASSET_BASE = "../";
-    window.KUROCAT_BUILD = "540eab4190";
-  </script>
-  <script type="importmap">
-  { "imports": {
-      "three": "../vendor/three/three.module.min.js",
-      "three/addons/": "../vendor/three/"
-  } }
+    window.KUROCAT_BUILD = "096c2a3026";
   </script>
   <script type="application/ld+json">
 {
@@ -93,9 +93,9 @@
       ],
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "macOS 11+, Windows 7 SP1, Windows 8, Windows 10, Windows 11, Linux, UnionTech UOS 20, Kylin V10",
-      "softwareVersion": "1.4.5",
-      "dateModified": "2026-11-26",
-      "fileSize": "850KB",
+      "softwareVersion": "1.6.3",
+      "dateModified": "2026-11-30",
+      "fileSize": "1265KB",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "offers": {
@@ -111,7 +111,7 @@
         "https://github.com/chanke17/KuroCat",
         "https://workshop.kurocat.cc/"
       ],
-      "image": "https://kurocat.cc/assets/og-cover.png",
+      "image": "https://kurocat.cc/assets/og-cover-en.png",
       "screenshot": [
         "https://kurocat.cc/assets/preview_siamese.jpg",
         "https://kurocat.cc/assets/preview_black.jpg",
@@ -122,11 +122,11 @@
         "Flick the mouse and it starts hunting.",
         "Pet its head, or lift it by the scruff.",
         "Ignore it and it curls up to sleep.",
+        "Gamepad, pen or headphones, it plays along.",
         "When you go live, it is your co-host.",
-        "Under 1 MB, native on four systems.",
         "New coat, same cat."
       ],
-      "description": "KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (850 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, and zero keystroke logging or upload.",
+      "description": "KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (1265 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, and zero keystroke logging or upload.",
       "inLanguage": "en",
       "author": {
         "@id": "https://kurocat.cc/#creator"
@@ -152,7 +152,7 @@
           "name": "How is KuroCat different from classic Bongo Cat?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo, about 850 KB as a single Windows exe, and runs on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, scruff dragging with inertia, and an online Skin Workshop."
+            "text": "KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo, about 1265 KB as a single Windows exe, and runs on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, scruff dragging with inertia, and an online Skin Workshop."
           }
         },
         {
@@ -229,280 +229,236 @@
     <symbol id="i-github" viewBox="0 0 24 24"><path class="fill" d="M12 2.3a9.9 9.9 0 0 0-3.13 19.3c.5.09.68-.21.68-.48v-1.7c-2.76.6-3.34-1.33-3.34-1.33-.45-1.15-1.1-1.46-1.1-1.46-.9-.62.07-.6.07-.6 1 .07 1.52 1.03 1.52 1.03.89 1.52 2.33 1.08 2.9.83.09-.65.35-1.09.63-1.34-2.2-.25-4.52-1.1-4.52-4.9 0-1.08.39-1.97 1.02-2.66-.1-.25-.44-1.26.1-2.63 0 0 .84-.27 2.73 1.02a9.4 9.4 0 0 1 4.97 0c1.9-1.29 2.73-1.02 2.73-1.02.54 1.37.2 2.38.1 2.63.64.7 1.02 1.58 1.02 2.66 0 3.81-2.32 4.65-4.53 4.9.36.3.67.9.67 1.83v2.72c0 .27.18.58.69.48A9.9 9.9 0 0 0 12 2.3Z"/></symbol>
     <symbol id="i-chip" viewBox="0 0 24 24"><path class="fill" fill-rule="evenodd" d="M8 2.5h2v2h4v-2h2v2h1a2.5 2.5 0 0 1 2.5 2.5v1h2v2h-2v4h2v2h-2v1a2.5 2.5 0 0 1-2.5 2.5h-1v2h-2v-2h-4v2H8v-2H7A2.5 2.5 0 0 1 4.5 17v-1h-2v-2h2v-4h-2V8h2V7A2.5 2.5 0 0 1 7 4.5h1v-2Zm1.5 7v5h5v-5h-5Z"/></symbol>
     <symbol id="i-cat" viewBox="0 0 24 24"><path class="fill" d="M4.2 3.4c.4-.2.9-.1 1.2.2l3 2.9a8.9 8.9 0 0 1 7.2 0l3-2.9c.3-.3.8-.4 1.2-.2.4.2.7.6.7 1v8.1c0 4.6-3.9 8.2-8.5 8.2S3.5 17.1 3.5 12.5V4.4c0-.4.3-.8.7-1Zm4.6 9.1a1.3 1.4 0 1 0 0 2.8 1.3 1.4 0 0 0 0-2.8Zm6.4 0a1.3 1.4 0 1 0 0 2.8 1.3 1.4 0 0 0 0-2.8Zm-3.2 3.7-1 .9h2l-1-.9Z"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></symbol>
+    <symbol id="i-handle" viewBox="0 0 20 20"><path class="fill" d="M7.5 5.5 3 10l4.5 4.5zM12.5 5.5 17 10l-4.5 4.5z"/></symbol>
   </svg>
 
-  <!-- Navigation -->
-  <header class="nav" id="nav">
-    <div class="nav-in">
-      <a class="brand" href="#top" aria-label="KuroCat home">
-        <svg class="brand-mark" aria-hidden="true"><use href="#i-cat" /></svg>
-        <span>KuroCat</span>
-      </a>
-      <nav class="nav-links" aria-label="Main navigation">
-        <a href="#features" data-nav="features">Features</a>
-        <a href="#native" data-nav="native">Native</a>
-        <a href="#skins" data-nav="skins">Skins</a>
-        <a href="#download" data-nav="download">Download</a>
-        <a href="#faq" data-nav="faq">FAQ</a>
-        <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">Skin Workshop<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
-      </nav>
-      <div class="nav-end">
-        <a class="nav-lang" href="/" hreflang="zh-CN" lang="zh-CN">中文</a>
-        <a class="nav-gh" href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener" aria-label="KuroCat on GitHub">
-          <svg class="i" aria-hidden="true"><use href="#i-github" /></svg>
-          <span class="nav-gh-count" data-gh-stars>Star</span>
-        </a>
-        <a class="btn btn-blue btn-s" href="#download">Download</a>
-        <button class="nav-menu" id="navMenu" type="button" aria-expanded="false" aria-controls="navDrawer" aria-label="Open menu">
-          <span></span><span></span>
-        </button>
+  <!-- The live cat rides this fixed layer through the whole story -->
+  <div class="cat-layer" id="catLayer">
+    <div class="cat-place" id="catPlace">
+      <div class="pet-mount" id="petHomeMount">
+        <canvas id="livePetCanvas" width="720" height="640" aria-label="KuroCat live web pet: type to make it tap keys, move the mouse to turn its head, press and drag to lift it"></canvas>
       </div>
     </div>
-    <div class="nav-drawer" id="navDrawer">
-      <a href="#features">Features</a>
-      <a href="#native">Native</a>
-      <a href="#skins">Skins</a>
-      <a href="#download">Download</a>
-      <a href="#faq">FAQ</a>
-      <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">Skin Workshop<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
-      <a href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">GitHub<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
-      <a href="/" hreflang="zh-CN" lang="zh-CN">简体中文</a>
-    </div>
-  </header>
+  </div>
 
   <main id="main">
-    <!-- Hero + scroll story share one grid; the live cat stage stays pinned on the right -->
-    <section class="show" id="top" aria-label="KuroCat introduction and live demo">
-      <div class="show-grid">
-        <div class="hero">
-          <h1 class="hero-name" data-intro style="--i:0">KuroCat</h1>
-          <p class="hero-line" data-intro style="--i:1">A native little cat that sits on your keyboard.</p>
-          <p class="hero-sub" data-intro style="--i:2">Type and it taps the keys with you. Shake the mouse and its eyes go wide. KuroCat runs natively on macOS, Windows, Linux and UOS, and every keystroke stays in local memory to drive the animation. Nothing is logged or uploaded.</p>
-          <div class="hero-actions" data-intro style="--i:3">
-            <button class="btn btn-blue btn-l" id="tryBtn" type="button">
-              <svg class="i" aria-hidden="true"><use href="#i-key" /></svg>
-              <span>Press any key to play</span>
-            </button>
-            <a class="link-more" id="heroDl" href="#download"><span id="heroDlLabel">Download free</span><svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
-          </div>
-          <ul class="hero-spec" data-intro style="--i:4">
-            <li><svg class="i i-xs" aria-hidden="true"><use href="#i-check" /></svg>850 KB single .exe</li>
-            <li><svg class="i i-xs" aria-hidden="true"><use href="#i-check" /></svg>macOS · Windows · Linux · UOS</li>
-            <li><svg class="i i-xs" aria-hidden="true"><use href="#i-check" /></svg>0 bytes uploaded</li>
-            <li><svg class="i i-xs" aria-hidden="true"><use href="#i-check" /></svg>MIT, free forever</li>
-          </ul>
-        </div>
-
-        <div class="stage" id="stage" data-mode="desk" data-intro style="--i:5">
-          <div class="stage-panel">
-          <div class="stage-desk" aria-hidden="true">
-            <div class="win">
-              <div class="win-bar"><span></span><span></span><span></span><b>type-anything.txt</b></div>
-              <div class="win-body">
-                <p class="win-note">Whatever you type here never leaves this page.</p>
-                <p class="win-line"><span id="typedText"></span><span class="caret"></span><span class="win-ghost" id="typedGhost">Just start typing and the cat taps along…</span></p>
-              </div>
-            </div>
-          </div>
-          <div class="stage-green" aria-hidden="true"><span>#00FF00</span></div>
-          <div class="pet-canvas-box" id="petCanvasBox">
-            <div class="pet-mount" id="petHomeMount">
-              <canvas id="livePetCanvas" width="720" height="640" aria-label="KuroCat live web pet: type to make it tap keys, move the mouse to turn its head, press and drag to lift it"></canvas>
-            </div>
-            <div class="pet-docked" id="petDockedNotice">
-              <p>The cat is keeping you company in the bottom-right corner.</p>
-              <button class="btn btn-grey btn-s" type="button" id="petDockBackBtn">Bring it back</button>
-            </div>
-          </div>
-          </div>
-          <div class="stage-hud">
-            <p class="hud-caption" id="stageCaption" aria-live="polite">Type, shake the mouse, or press and drag the cat</p>
-            <div class="hud-right">
-              <span class="hud-count" id="petKeyCounter">KEYS 0</span>
-              <button class="hud-btn" id="petFloatToggle" type="button" aria-pressed="false">
-                <svg class="i i-xs" aria-hidden="true"><use href="#i-float" /></svg>
-                <span id="petFloatLabel">Let it follow you</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="story" id="features">
-          <h2 class="story-head">Not a GIF.<br>It is actually watching you.</h2>
-          <article class="step" data-step="type">
-            <h3>Whatever key you hit, it hits too.</h3>
-            <p>It keeps up with coding, typing and held WASD in games. Hold 3 keys at once and it reaches out a back foot; hold 4 and the tail joins in. On a graphics tablet it switches to a pen grip by itself.</p>
-            <p class="step-meta">macOS IOHIDManager · Windows Raw Input · Linux XInput2 / evdev · full NKRO</p>
-          </article>
-          <article class="step" data-step="hunt">
-            <h3>Flick the mouse and it starts hunting.</h3>
-            <p>Head, ears and whiskers follow your cursor with a 2.5D spherical turn. Shake the mouse fast and it crouches low, its pupils swell into big round hunting eyes, and the tail flicks faster.</p>
-            <p class="step-meta">Try shaking your mouse fast on this screen</p>
-          </article>
-          <article class="step" data-step="pet">
-            <h3>Pet its head, or lift it by the scruff.</h3>
-            <p>Stroke its head and it squints, folds its ears and sparkles. Press and drag to lift it by the scruff: the body stretches into a long cat while paws and tail swing with 2D inertia.</p>
-            <p class="step-meta">New in v1.4.4: front-facing long-cat drag, and dragging can be turned off</p>
-          </article>
-          <article class="step" data-step="sleep">
-            <h3>Ignore it and it curls up to sleep.</h3>
-            <p>Left alone for a while, it yawns, curls into a ball and puffs out a few z’s. Once asleep it drops its frame rate to save power.</p>
-            <p class="step-meta">Adaptive 30 / 20 / 10 fps, with an optional 60 fps mode</p>
-          </article>
-          <article class="step" data-step="obs">
-            <h3>When you go live, it is your co-host.</h3>
-            <p>Turn on OBS transparent window capture or the #00FF00 green-screen mode with one click and add it to OBS, Douyin Live Companion or Bilibili Live. Fullscreen auto-hide pauses while you stream, so the cat never vanishes mid-show.</p>
-            <a class="link-more" href="/obs-guide/">Read the OBS setup guide<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Native & tiny -->
-    <section class="native" id="native">
-      <div class="wrap">
-        <h2 class="sec-h">Under 1 MB, native on four systems.</h2>
-        <p class="sec-sub">No Electron, no bundled browser. Each platform is written against its own graphics and input APIs, and the cat sits quietly in your menu bar or tray.</p>
-
-        <figure class="sizes">
-          <div class="size-row is-kuro">
-            <span class="size-name">KuroCat · Windows</span>
-            <span class="size-track"><span class="size-bar" style="--v:0.00553"></span></span>
-            <span class="size-val">850 KB</span>
-          </div>
-          <div class="size-row is-kuro">
-            <span class="size-name">KuroCat · macOS Universal</span>
-            <span class="size-track"><span class="size-bar" style="--v:0.00663"></span></span>
-            <span class="size-val">1018 KB</span>
-          </div>
-          <div class="size-row is-other">
-            <span class="size-name">Typical Electron desktop pet</span>
-            <span class="size-track"><span class="size-bar" style="--v:1"></span></span>
-            <span class="size-val">80–150 MB</span>
-          </div>
-          <figcaption>Installer size drawn to scale. KuroCat figures come from the v1.4.5 release.</figcaption>
-        </figure>
-
-        <ul class="platforms">
-          <li>
-            <span class="plat-mark" aria-hidden="true"><svg class="i"><use href="#i-apple" /></svg></span>
-            <h3>macOS</h3>
-            <p class="plat-stack">Swift · CoreGraphics · IOHIDManager</p>
-            <p>One build for Apple silicon and Intel, macOS 11 or later. Lives in the menu bar, not the Dock.</p>
-          </li>
-          <li>
-            <span class="plat-mark" aria-hidden="true"><svg class="i"><use href="#i-windows" /></svg></span>
-            <h3>Windows</h3>
-            <p class="plat-stack">C++17 · GDI+ · Raw Input</p>
-            <p>Windows 7 SP1 through 11. A single portable exe with no runtime dependencies, living in the tray.</p>
-          </li>
-          <li>
-            <span class="plat-mark" aria-hidden="true"><svg class="i"><use href="#i-linux" /></svg></span>
-            <h3>Linux</h3>
-            <p class="plat-stack">C++17 · GTK3 / Cairo · XInput2 / evdev</p>
-            <p>Ubuntu, Debian, Deepin, Arch, Fedora. Double-click on X11; Wayland supported too.</p>
-          </li>
-          <li>
-            <span class="plat-mark" aria-hidden="true"><svg class="i"><use href="#i-chip" /></svg></span>
-            <h3>UOS / Kylin</h3>
-            <p class="plat-stack">x86_64 · ARM64</p>
-            <p>UnionTech UOS 20 and Kylin V10, on Phytium and Kunpeng too. The tar.gz installs without sudo.</p>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- 3D keyboard: every key counts -->
-    <section class="nkro" id="nkro">
-      <div class="wrap">
-        <h2 class="sec-h">Every key counts.</h2>
-        <p class="sec-sub">The desktop app listens at the hardware level, so it catches all ten fingers at once. Try it on the keyboard below and hold down as many keys as you can.</p>
-      </div>
-      <div class="kb-stage" id="kbStage">
-        <canvas class="kb-canvas" id="kbCanvas" aria-hidden="true"></canvas>
-        <div class="kb-flat" id="kbFlat" aria-hidden="true"></div>
-      </div>
-      <div class="wrap">
-        <p class="nkro-meter" aria-live="polite"><span>Held now</span> <b id="nkroNow">0</b> <span class="nkro-sep">/</span> <span>Best</span> <b id="nkroBest">0</b></p>
-        <p class="nkro-privacy">This keyboard only lights up inside your browser. The desktop app works the same way: keystrokes stay in local memory to drive the animation, with no logs and no uploads, and the source is open for anyone to audit.</p>
-      </div>
-    </section>
-
-    <!-- Skins -->
-    <section class="skins" id="skins">
-      <div class="wrap">
-        <h2 class="sec-h">New coat, same cat.</h2>
-        <p class="sec-sub">Six native skins are built in and switch with one click. You can also drag community .kurocat cat skins and .kurokb keyboard skins straight onto the cat.</p>
-        <div class="skin-show">
-          <div class="skin-view" id="skinView">
-            <canvas id="skinCanvas" width="720" height="640" aria-label="Preview of the cat in the selected skin"></canvas>
-          </div>
-          <div class="skin-picker">
-            <p class="skin-name" id="skinName">Siamese</p>
-            <p class="skin-desc" id="skinDesc">Long and sleek, caramel point mask, sapphire eyes.</p>
-            <div class="swatches" role="radiogroup" aria-label="Choose a skin">
-              <button class="swatch pet-skin-chip active" type="button" role="radio" aria-checked="true" data-skin-id="siamese" data-name="Siamese" data-desc="Long and sleek, caramel point mask, sapphire eyes." style="--c:#E7DAC4;--bg:#EEF3F9"><span class="sr">Siamese</span></button>
-              <button class="swatch pet-skin-chip" type="button" role="radio" aria-checked="false" data-skin-id="black" data-name="Classic Black Cat" data-desc="The original. Neon chartreuse eyes and a soft white sticker outline." style="--c:#1E1C22;--bg:#F0F4E6"><span class="sr">Classic Black Cat</span></button>
-              <button class="swatch pet-skin-chip" type="button" role="radio" aria-checked="false" data-skin-id="orangeWhite" data-name="Orange & White" data-desc="Warm ginger back stripes, white belly and mittens, amber eyes." style="--c:#DE9A58;--bg:#FBF1E7"><span class="sr">Orange & White</span></button>
-              <button class="swatch pet-skin-chip" type="button" role="radio" aria-checked="false" data-skin-id="mackerel-tabby" data-name="Brown Tabby" data-desc="Warm brown mackerel stripes, feathered white bib, olive-gold eyes." style="--c:#B8A081;--bg:#F4F1EA"><span class="sr">Brown Tabby</span></button>
-              <button class="swatch pet-skin-chip" type="button" role="radio" aria-checked="false" data-skin-id="xiao-douni" data-name="Xiao Douni" data-desc="A community skin with its own comic-style renderer." style="--c:#F6EFE6;--bg:#FBF5EE"><span class="sr">Xiao Douni</span></button>
-              <button class="swatch pet-skin-chip" type="button" role="radio" aria-checked="false" data-skin-id="dazed-cat" data-name="Dazed Palico" data-desc="A community skin with its own dazed renderer." style="--c:#555F9B;--bg:#EEEFF8"><span class="sr">Dazed Palico</span></button>
-            </div>
-            <div class="skin-links">
-              <a class="link-more" href="https://workshop.kurocat.cc/#workshop" target="_blank" rel="noopener">Turn a photo of your own cat into a skin<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
-              <a class="link-more" href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener">Browse the community plaza<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Open source -->
-    <section class="open" id="open">
-      <div class="wrap">
-        <h2 class="sec-h">Fully open source. Come raise this cat with us.</h2>
-        <p class="sec-sub">All three native codebases are public, and every installer is built by GitHub Actions. Issues, pull requests and skin submissions are all welcome.</p>
-        <div class="repo">
-          <div class="repo-main">
-            <svg class="i repo-mark" aria-hidden="true"><use href="#i-github" /></svg>
-            <div>
-              <p class="repo-name">chanke17 / KuroCat</p>
-              <p class="repo-meta"><span>MIT License</span><span><svg class="i i-xs" aria-hidden="true"><use href="#i-star" /></svg> <b data-gh-stars>—</b></span><span>Forks <b data-gh-forks>—</b></span></p>
-            </div>
-          </div>
-          <a class="btn btn-dark btn-m" href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-star" /></svg><span>Star on GitHub</span>
+    <!-- Hero -->
+    <section class="scene hero stagefade" id="top" aria-label="KuroCat introduction and live demo">
+      <header class="nav" id="nav" data-ui>
+        <a class="brand" href="#top" aria-label="KuroCat home">
+          <img class="brand-mark" src="/assets/favicon.svg" alt="" width="40" height="40" />
+          <span>KuroCat</span>
+        </a>
+        <nav class="nav-pills" aria-label="Main navigation">
+          <a class="pill pill-cream" href="#skins">Skins</a>
+          <a class="pill pill-ink" href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">Skin Workshop</a>
+          <button class="pill pill-cream" type="button" data-open-reward aria-haspopup="dialog" aria-controls="rewardDialog">Support</button>
+        </nav>
+        <div class="nav-end">
+          <a class="pill pill-cream pill-lang" href="/" hreflang="zh-CN" lang="zh-CN">中文</a>
+          <a class="nav-gh" href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener" aria-label="KuroCat on GitHub">
+            <svg class="i" aria-hidden="true"><use href="#i-github" /></svg>
+            <span class="nav-gh-badge" data-gh-stars hidden></span>
           </a>
         </div>
-        <ul class="eco">
-          <li>
-            <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">
-              <span class="eco-t">Skin Workshop & Plaza</span>
-              <span class="eco-d">Sample colors from a photo, draw coat patterns, add accessories, then drag the exported .kurocat onto your cat.</span>
-              <svg class="i eco-go" aria-hidden="true"><use href="#i-out" /></svg>
-            </a>
-          </li>
-          <li>
-            <a href="https://github.com/chanke17/KuroCat/tree/main/mcp" target="_blank" rel="noopener">
-              <span class="eco-t">KuroCat MCP Server</span>
-              <span class="eco-d">A zero-dependency MCP server so AI assistants like Claude and Cursor can design and install skins for you.</span>
-              <svg class="i eco-go" aria-hidden="true"><use href="#i-out" /></svg>
-            </a>
-          </li>
-          <li>
-            <a href="https://github.com/chanke17/KuroCat/blob/main/docs/skin-format.md" target="_blank" rel="noopener">
-              <span class="eco-t">.kurocat skin format spec</span>
-              <span class="eco-d">Every field, the coordinate system and coat regions, readable for developers and artists alike.</span>
-              <svg class="i eco-go" aria-hidden="true"><use href="#i-out" /></svg>
-            </a>
-          </li>
-          <li>
-            <a href="https://github.com/chanke17/KuroCat-Workshop" target="_blank" rel="noopener">
-              <span class="eco-t">Submit to the community plaza</span>
-              <span class="eco-d">Open a pull request on KuroCat-Workshop; once merged, everyone can download your skin or keyboard in one click.</span>
-              <svg class="i eco-go" aria-hidden="true"><use href="#i-out" /></svg>
-            </a>
-          </li>
+      </header>
+
+      <h1 class="hero-h" data-ui><span class="sr">KuroCat · </span><span class="hero-h-a">Not just</span><span class="hero-h-b">a desktop pet.</span></h1>
+
+      <button class="keycap kc1" type="button" data-tap tabindex="-1" aria-hidden="true">Fn</button>
+      <button class="keycap kc2" type="button" data-tap tabindex="-1" aria-hidden="true">F1</button>
+      <button class="keycap kc3 kc-amber" type="button" data-tap tabindex="-1" aria-hidden="true">&#8629;</button>
+      <button class="keycap kc4" type="button" data-tap tabindex="-1" aria-hidden="true">Esc</button>
+
+      <svg class="ring" data-ui viewBox="0 0 900 130" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="450" cy="65" rx="447" ry="62" /></svg>
+      <button class="handle" id="handle" type="button" data-ui aria-label="Drag sideways to turn the cat's head"><svg aria-hidden="true"><use href="#i-handle" /></svg></button>
+
+      <div class="thumbs" role="radiogroup" aria-label="Choose a skin" data-ui>
+        <button class="thumb pet-skin-chip active" type="button" role="radio" aria-checked="true" data-skin-id="black" title="Classic Black Cat"><img src="../assets/skins/black.webp" alt="Classic Black Cat" width="64" height="64" /></button>
+        <button class="thumb pet-skin-chip" type="button" role="radio" aria-checked="false" data-skin-id="siamese" title="Siamese"><img src="../assets/skins/siamese.webp" alt="Siamese" width="64" height="64" /></button>
+        <button class="thumb pet-skin-chip" type="button" role="radio" aria-checked="false" data-skin-id="orangeWhite" title="Orange & White"><img src="../assets/skins/orangeWhite.webp" alt="Orange & White" width="64" height="64" /></button>
+        <button class="thumb pet-skin-chip" type="button" role="radio" aria-checked="false" data-skin-id="mackerel-tabby" title="Brown Tabby"><img src="../assets/skins/mackerel-tabby.webp" alt="Brown Tabby" width="64" height="64" /></button>
+        <button class="thumb pet-skin-chip" type="button" role="radio" aria-checked="false" data-skin-id="xiao-douni" title="Xiao Douni"><img src="../assets/skins/xiao-douni.webp" alt="Xiao Douni" width="64" height="64" /></button>
+      </div>
+      <p class="promise" data-ui><b id="skinName">Classic Black Cat</b> sits on your keyboard: you type, it taps; you shake the mouse, its eyes go round.</p>
+
+      <p class="free" id="free">Free</p>
+      <p class="keys" id="keysLine" aria-live="off"><span class="keys-dot" aria-hidden="true"></span><span id="petKeyCounter">KEYS 0</span><span class="keys-hint">just start typing</span></p>
+
+      <div class="arrows" data-ui>
+        <button class="arrow arrow-line" type="button" id="skinPrev" aria-label="Previous skin"><svg class="i" aria-hidden="true"><use href="#i-left" /></svg></button>
+        <button class="arrow arrow-fill" type="button" id="skinNext" aria-label="Next skin"><svg class="i" aria-hidden="true"><use href="#i-right" /></svg></button>
+      </div>
+      <div class="oschips" role="radiogroup" aria-label="Choose your system" data-ui>
+        <button class="chip" type="button" role="radio" aria-checked="false" data-os="mac">macOS</button>
+        <button class="chip" type="button" role="radio" aria-checked="false" data-os="win">Windows</button>
+        <button class="chip" type="button" role="radio" aria-checked="false" data-os="linux">Linux</button>
+      </div>
+      <a class="cta" id="heroCta" href="#download" data-ui data-href-mac="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-macOS-universal.zip?sharecode=JVAABIVZ7L" data-href-win="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-Windows-x64.exe?sharecode=JVAABIVZ7L" data-href-linux="#download"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span id="heroCtaLabel">Download free</span></a>
+    </section>
+
+    <!-- Story 1: typing -->
+    <section class="scene s2" id="features" data-step="type">
+      <svg class="ribbon" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true">
+        <path id="ribbonPath" d="M-260 70 C 120 30, 380 210, 760 190 S 1300 40, 1700 70" />
+        <text dy="27"><textPath href="#ribbonPath" id="ribbonText" startOffset="0">tap a key, get a meow · KuroCat · tap a key, get a meow · KuroCat · tap a key, get a meow · KuroCat · tap a key, get a meow · KuroCat · tap a key, get a meow · KuroCat · </textPath></text>
+      </svg>
+      <div class="story copy-left">
+        <h2>Whatever key you hit, it hits too.</h2>
+        <p>It keeps up with coding, typing and held WASD in games. Hold 3 keys at once and it reaches out a back foot; hold 4 and the tail joins in. On a graphics tablet it switches to a pen grip by itself.</p>
+        <button class="btn" id="tryBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-key" /></svg><span>Press any key to play</span></button>
+        <p class="meta">macOS IOHIDManager · Windows Raw Input · Linux XInput2 / evdev · full NKRO</p>
+      </div>
+    </section>
+
+    <!-- Story 2: hunting -->
+    <section class="scene s3" data-step="hunt">
+      <div class="story copy-right">
+        <h2>Flick the mouse and it starts hunting.</h2>
+        <p>Head, ears and whiskers follow your cursor with a 2.5D spherical turn. Shake the mouse fast and it crouches low, its pupils swell into big round hunting eyes, and the tail flicks faster.</p>
+        <p class="meta">Try shaking your mouse fast on this screen</p>
+      </div>
+    </section>
+
+    <!-- Story 3: petting, scruff lift, sleep -->
+    <section class="scene s4" data-step="pet">
+      <div class="story copy-left">
+        <h2>Pet its head, or lift it by the scruff.</h2>
+        <p>Stroke its head and it squints, folds its ears and sparkles. Press and drag to lift it by the scruff: the body stretches into a long cat while paws and tail swing with 2D inertia.</p>
+        <p class="aside"><b>Ignore it and it curls up to sleep.</b> Left alone for a while, it curls into a ball and puffs out a few z’s. Once asleep it drops its frame rate to save power.</p>
+      </div>
+      <svg class="wave" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true"><path d="M-80 150 C 140 60, 330 40, 560 110 S 980 250, 1180 170 S 1420 40, 1540 80" /></svg>
+    </section>
+
+    <!-- Story 4: gamepad, drawing tablet, headphones -->
+    <section class="scene s6" data-step="modes">
+      <div class="story copy-right">
+        <h2>Gamepad, pen or headphones, it plays along.</h2>
+        <p>Plug in a gamepad and it grips the pad and presses along with you. Pick up a tablet pen and it draws beside you. Play music and it slips on headphones and nods to the beat.</p>
+        <div class="modes" role="radiogroup" aria-label="Switch how the cat plays">
+          <button class="mode" type="button" role="radio" aria-checked="true" data-mode="gamepad">Gamepad</button>
+          <button class="mode" type="button" role="radio" aria-checked="false" data-mode="tablet">Tablet</button>
+          <button class="mode" type="button" role="radio" aria-checked="false" data-mode="music">Headphones</button>
+        </div>
+        <p class="meta" id="modeLine" aria-live="polite">Xbox, PlayStation and Switch layouts; every press pops up a badge</p>
+      </div>
+    </section>
+
+    <!-- Story 4: OBS green screen -->
+    <section class="scene s5" data-step="obs">
+      <div class="story copy-left">
+        <h2>When you go live, it is your co-host.</h2>
+        <p>Turn on OBS transparent window capture or the #00FF00 green-screen mode with one click and add it to OBS, Douyin Live Companion or Bilibili Live. Fullscreen auto-hide pauses while you stream, so the cat never vanishes mid-show.</p>
+        <a class="btn" href="/obs-guide/">Read the OBS setup guide<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
+      </div>
+      <p class="chroma" aria-hidden="true">#00FF00</p>
+    </section>
+
+    <!-- Skin wall: every workshop skin, streaming in columns -->
+    <section class="wall" id="skins">
+      <div class="wall-head">
+        <h2>New coat, same cat.</h2>
+        <p>91 skins, official and community-made, all on one wall. Pick one and take it home from the Skin Workshop.</p>
+        <div class="wall-links">
+          <a class="btn" href="https://workshop.kurocat.cc/#workshop" target="_blank" rel="noopener">Turn a photo of your own cat into a skin<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
+          <a class="btn btn-cream" href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener">Browse the community plaza<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
+        </div>
+      </div>
+      <div class="wall-view" id="wallView">
+        <ul class="wall-grid" id="wallGrid">
+          <li class="card" style="--body:#161618"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/black.webp" width="453" height="449" alt="Black Cat skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Black Cat</span><span class="card-a">KuroCat</span><span class="card-tag">Official</span></span></a></li>
+          <li class="card" style="--body:#F6EFE4"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/siamese.webp" width="453" height="447" alt="Siamese skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Siamese</span><span class="card-a">KuroCat</span><span class="card-tag">Official</span></span></a></li>
+          <li class="card" style="--body:#F2EEE4"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/orangeWhite.webp" width="453" height="449" alt="Orange White skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Orange White</span><span class="card-a">KuroCat</span><span class="card-tag">Official</span></span></a></li>
+          <li class="card" style="--body:#B8A081"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/mackerel-tabby.webp" width="453" height="449" alt="Brown Tabby skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Brown Tabby</span><span class="card-a">KuroCat</span><span class="card-tag">Official</span></span></a></li>
+          <li class="card" style="--body:#F6EFE6"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/xiao-douni.webp" width="480" height="294" alt="Xiao Douni skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Xiao Douni</span><span class="card-a">KuroCat</span><span class="card-tag">Official</span></span></a></li>
+          <li class="card" style="--body:#1F2024"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/dizzy-blue-siamese-erguotou.webp" width="453" height="449" alt="Dizzy的蓝暹罗-二锅头 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Dizzy的蓝暹罗-二锅头</span><span class="card-a">Dizzy</span></span></a></li>
+          <li class="card" style="--body:#FFF6FA"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/dopamine-candy-cat.webp" width="453" height="515" alt="多巴胺糖果猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">多巴胺糖果猫</span><span class="card-a">一路向北</span></span></a></li>
+          <li class="card" style="--body:#B7C7DC"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/sunday-little-cat.webp" width="453" height="449" alt="星期日小不点猫猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">星期日小不点猫猫</span><span class="card-a">youmeng</span></span></a></li>
+          <li class="card" style="--body:#C6AF9A"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/tuo-meimei-coal-siamese.webp" width="453" height="460" alt="坨女士的煤妹妹 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">坨女士的煤妹妹</span><span class="card-a">坨女士</span></span></a></li>
+          <li class="card" style="--body:#F9F5EF"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/huacai-cute.webp" width="453" height="441" alt="花菜最可爱 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">花菜最可爱</span><span class="card-a">花菜定制</span></span></a></li>
+          <li class="card" style="--body:#161618"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/jiahao-cat.webp" width="453" height="371" alt="嘉豪小猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">嘉豪小猫</span><span class="card-a">圭土土</span></span></a></li>
+          <li class="card" style="--body:#0F00E0"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/strawberry-meow.webp" width="480" height="423" alt="草莓喵 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">草莓喵</span><span class="card-a">William Louise</span></span></a></li>
+          <li class="card" style="--body:#AAC6DC"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/togawa-sakicat.webp" width="453" height="447" alt="Togawa Sakicat skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Togawa Sakicat</span><span class="card-a">602tuan</span></span></a></li>
+          <li class="card" style="--body:#93B8D0"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/tom-cat.webp" width="453" height="515" alt="汤姆猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">汤姆猫</span><span class="card-a">汤姆猫</span></span></a></li>
+          <li class="card" style="--body:#2D3752"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/zhima-su.webp" width="480" height="433" alt="芝麻酥 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">芝麻酥</span><span class="card-a">刀剑领域大神</span></span></a></li>
+          <li class="card" style="--body:#696969"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/angel-black-cat.webp" width="471" height="473" alt="天使小黑猫猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">天使小黑猫猫</span><span class="card-a">lusol</span></span></a></li>
+          <li class="card" style="--body:#EAE4D4"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/dibao-blue-point-siamese.webp" width="453" height="377" alt="蓝重点迪宝 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">蓝重点迪宝</span><span class="card-a">小曹</span></span></a></li>
+          <li class="card" style="--body:#000000"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/luoxiaohei-bootleg.webp" width="453" height="442" alt="盗版罗小黑 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">盗版罗小黑</span><span class="card-a">荼白</span></span></a></li>
+          <li class="card" style="--body:#1F2024"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/naigai-silver-shaded.webp" width="453" height="450" alt="奶盖儿 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">奶盖儿</span><span class="card-a">毓惜</span></span></a></li>
+          <li class="card" style="--body:#2E2F34"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/yunshou-qihe.webp" width="467" height="440" alt="云兽棋盒 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">云兽棋盒</span><span class="card-a">纯真路人小A</span></span></a></li>
+          <li class="card" style="--body:#FFF9EE"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/angel-cloud-light.webp" width="473" height="493" alt="云端天使 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">云端天使</span><span class="card-a">一路向北</span></span></a></li>
+          <li class="card" style="--body:#B69776"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/binggan.webp" width="480" height="464" alt="饼干 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">饼干</span><span class="card-a">EC·CNC🖤</span></span></a></li>
+          <li class="card" style="--body:#FAF7F1"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/bridal-white-gown.webp" width="453" height="408" alt="花嫁白纱 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">花嫁白纱</span><span class="card-a">一路向北</span></span></a></li>
+          <li class="card" style="--body:#3D5A80"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/conan-detective-cat.webp" width="457" height="525" alt="柯南侦探猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">柯南侦探猫</span><span class="card-a">一路向北</span></span></a></li>
+          <li class="card" style="--body:#FAF7F1"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/dacchan-orange-white.webp" width="453" height="467" alt="大馋猫贱贱 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">大馋猫贱贱</span><span class="card-a">土豆子</span></span></a></li>
+          <li class="card" style="--body:#1A1615"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/dexuan-distilled.webp" width="453" height="469" alt="德玄蒸馏版 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">德玄蒸馏版</span><span class="card-a">ZHU</span></span></a></li>
+          <li class="card" style="--body:#F2ECE3"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/diandian-blue-golden.webp" width="453" height="436" alt="小点（浅色蓝金渐层） skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">小点（浅色蓝金渐层）</span><span class="card-a">十伏特</span></span></a></li>
+          <li class="card" style="--body:#E8DBC6"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/dongfeng.webp" width="461" height="465" alt="虎斑海豹菲佣 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">虎斑海豹菲佣</span><span class="card-a">白板遇东风</span></span></a></li>
+          <li class="card" style="--body:#FFF8EE"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/gemini-hajimi.webp" width="453" height="395" alt="Gemini 哈基米 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Gemini 哈基米</span><span class="card-a">一路向北</span></span></a></li>
+          <li class="card" style="--body:#3A3244"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/halloween-vampire-count.webp" width="453" height="503" alt="万圣夜伯爵 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">万圣夜伯爵</span><span class="card-a">一路向北</span></span></a></li>
+          <li class="card" style="--body:#FAF7F1"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/heterochromia-white-rose.webp" width="453" height="456" alt="异瞳白猫玫瑰 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">异瞳白猫玫瑰</span><span class="card-a">A95G84</span></span></a></li>
+          <li class="card" style="--body:#A58155"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/lihua-brown-tabby.webp" width="453" height="449" alt="狸花猫（中华田园猫棕虎斑） skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">狸花猫（中华田园猫棕虎斑）</span><span class="card-a">cxm</span></span></a></li>
+          <li class="card" style="--body:#C5AA82"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/maodou-golden-shaded.webp" width="453" height="434" alt="毛豆 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">毛豆</span><span class="card-a">十四行诗</span></span></a></li>
+          <li class="card" style="--body:#2A3050"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/midnight-galaxy.webp" width="453" height="468" alt="午夜星河 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">午夜星河</span><span class="card-a">一路向北</span></span></a></li>
+          <li class="card" style="--body:#FFFFFF"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/orange-white-mimimi.webp" width="453" height="371" alt="橘白小咪咪 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">橘白小咪咪</span><span class="card-a">咪咪姐姐xixi</span></span></a></li>
+          <li class="card" style="--body:#C3BAB5"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/pipi-pp.webp" width="453" height="444" alt="PP skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">PP</span><span class="card-a">刘不能</span></span></a></li>
+          <li class="card" style="--body:#E09A65"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/red-panda-imitation.webp" width="453" height="454" alt="仿小熊猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">仿小熊猫</span><span class="card-a">枭瑞</span></span></a></li>
+          <li class="card" style="--body:#FBF3F4"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/sakura-cardcaptor.webp" width="453" height="535" alt="魔法少女小樱 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">魔法少女小樱</span><span class="card-a">一路向北</span></span></a></li>
+          <li class="card" style="--body:#CEBBA1"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/sandrone.webp" width="476" height="518" alt="桑多涅 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">桑多涅</span><span class="card-a">面包家的嫡长子</span></span></a></li>
+          <li class="card" style="--body:#FAFDFF"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/sea-salt-wave-cat.webp" width="453" height="449" alt="海盐浪花猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">海盐浪花猫</span><span class="card-a">378406712</span></span></a></li>
+          <li class="card" style="--body:#EEE7E2"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/siamese-piccolo.webp" width="453" height="371" alt="小暹罗皮可罗 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">小暹罗皮可罗</span><span class="card-a">Coco</span></span></a></li>
+          <li class="card" style="--body:#1F2024"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/tuxedo-moo-cat.webp" width="453" height="458" alt="燕尾服奶牛猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">燕尾服奶牛猫</span><span class="card-a">一路向北</span></span></a></li>
+          <li class="card" style="--body:#F5F5F5"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/xiaoguai.webp" width="453" height="446" alt="小怪 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">小怪</span><span class="card-a">图图</span></span></a></li>
+          <li class="card" style="--body:#9D8676"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/zhong-dian-se-mi.webp" width="453" height="443" alt="重点色咪 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">重点色咪</span><span class="card-a">白板遇东风</span></span></a></li>
+          <li class="card" style="--body:#EE9E30"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/baobao-orange-cat.webp" width="453" height="432" alt="包包 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">包包</span><span class="card-a">W</span></span></a></li>
+          <li class="card" style="--body:#FFFFFF"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/beagle-duodong.webp" width="453" height="430" alt="比格瞳 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">比格瞳</span><span class="card-a">狐狸</span></span></a></li>
+          <li class="card" style="--body:#5C5B5F"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/blue-white-british.webp" width="453" height="371" alt="蓝白英短 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">蓝白英短</span><span class="card-a">QYHHHH</span></span></a></li>
+          <li class="card" style="--body:#C9965A"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/brown-bengal.webp" width="453" height="456" alt="Brandy（棕色孟加拉豹猫） skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Brandy（棕色孟加拉豹猫）</span><span class="card-a">睡觉不看表</span></span></a></li>
+          <li class="card" style="--body:#1F2024"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/glen-black-cat.webp" width="465" height="450" alt="格伦小黑猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">格伦小黑猫</span><span class="card-a">Garun</span></span></a></li>
+          <li class="card" style="--body:#EFD7B3"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/handdrawn-dwarf-rabbit.webp" width="453" height="445" alt="手绘侏儒兔 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">手绘侏儒兔</span><span class="card-a">羊咪</span></span></a></li>
+          <li class="card" style="--body:#B8A081"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/jianzhou-muzzle.webp" width="453" height="449" alt="简州猫（带嘴套） skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">简州猫（带嘴套）</span><span class="card-a">klenchi</span></span></a></li>
+          <li class="card" style="--body:#FBF7EF"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/maomi-sensei.webp" width="453" height="452" alt="猫咪老师 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">猫咪老师</span><span class="card-a">枭瑞</span></span></a></li>
+          <li class="card" style="--body:#121212"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/mori-corgi-sanse.webp" width="453" height="371" alt="黑头三色柯基仿色 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">黑头三色柯基仿色</span><span class="card-a">Mori</span></span></a></li>
+          <li class="card" style="--body:#EC8541"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/mydei.webp" width="453" height="436" alt="Mydei skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Mydei</span><span class="card-a">耶蜜耶蜜</span></span></a></li>
+          <li class="card" style="--body:#FAFAF0"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/niangao-white-cat.webp" width="453" height="441" alt="带小草的大白猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">带小草的大白猫</span><span class="card-a">崔斐然</span></span></a></li>
+          <li class="card" style="--body:#483505"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/pang-huahua.webp" width="473" height="456" alt="家有胖花花-简州猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">家有胖花花-简州猫</span><span class="card-a">箱子</span></span></a></li>
+          <li class="card" style="--body:#9A7A56"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/phoebe-tortie.webp" width="453" height="457" alt="菲比 2.0 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">菲比 2.0</span><span class="card-a">Sven</span></span></a></li>
+          <li class="card" style="--body:#F0EFE6"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/sanse-calico.webp" width="453" height="448" alt="三色 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">三色</span><span class="card-a">SSuen</span></span></a></li>
+          <li class="card" style="--body:#F4EFE6"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/seal-ragdoll-pu.webp" width="453" height="371" alt="重点海豹布偶猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">重点海豹布偶猫</span><span class="card-a">海水鱼</span></span></a></li>
+          <li class="card" style="--body:#E89B4C"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/shiba-cat.webp" width="453" height="449" alt="柴犬配色小猫咪 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">柴犬配色小猫咪</span><span class="card-a">xylon98</span></span></a></li>
+          <li class="card" style="--body:#FAF8F5"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/shinuzi-libai.webp" width="453" height="442" alt="屎努子梨白 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">屎努子梨白</span><span class="card-a">Aileen</span></span></a></li>
+          <li class="card" style="--body:#6C6973"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/tom.webp" width="453" height="446" alt="Tom 蓝白 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Tom 蓝白</span><span class="card-a">imwxc</span></span></a></li>
+          <li class="card" style="--body:#FAF7F1"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/white-heterochromia-dd.webp" width="453" height="449" alt="白色异瞳咪DD skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">白色异瞳咪DD</span><span class="card-a">烊烊</span></span></a></li>
+          <li class="card" style="--body:#A3825A"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/xiaofeng.webp" width="453" height="462" alt="小风 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">小风</span><span class="card-a">Zoe</span></span></a></li>
+          <li class="card" style="--body:#F4EFE6"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/yoyo-the-cat.webp" width="453" height="371" alt="yoyo the cat skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">yoyo the cat</span><span class="card-a">果酱</span></span></a></li>
+          <li class="card" style="--body:#767C82"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/yuwan-blue-fold.webp" width="453" height="435" alt="鱼丸 · 英短蓝折耳 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">鱼丸 · 英短蓝折耳</span><span class="card-a">目镜哥</span></span></a></li>
+          <li class="card" style="--body:#956749"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/abyssinian-farmer.webp" width="453" height="449" alt="埃及农民（阿比西尼亚） skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">埃及农民（阿比西尼亚）</span><span class="card-a">kokawaii</span></span></a></li>
+          <li class="card" style="--body:#E8A84F"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/british-golden-shaded-dingdang.webp" width="474" height="447" alt="英短金渐层 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">英短金渐层</span><span class="card-a">xthon</span></span></a></li>
+          <li class="card" style="--body:#ADB2B7"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/british-silver-shaded.webp" width="453" height="449" alt="英短银渐层 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">英短银渐层</span><span class="card-a">元仔妈妈</span></span></a></li>
+          <li class="card" style="--body:#6F695D"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/brown-tabby.webp" width="453" height="449" alt="狸花猫（中华田园虎斑） skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">狸花猫（中华田园虎斑）</span><span class="card-a">epc314</span></span></a></li>
+          <li class="card" style="--body:#FFF4F0"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/da-miao.webp" width="398" height="477" alt="大喵 · 黄斗篷白猫（特殊皮肤） skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">大喵 · 黄斗篷白猫（特殊皮肤）</span><span class="card-a">Alfie</span></span></a></li>
+          <li class="card" style="--body:#906B4D"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/dora.webp" width="453" height="445" alt="Dora skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Dora</span><span class="card-a">EdithZou</span></span></a></li>
+          <li class="card" style="--body:#F5F2ED"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/happy-cute-ragdoll.webp" width="453" height="446" alt="灰棕双色高兴 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">灰棕双色高兴</span><span class="card-a">wk</span></span></a></li>
+          <li class="card" style="--body:#ADADAD"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/keegan.webp" width="480" height="452" alt="Keegan(?) skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Keegan(?)</span><span class="card-a">Tayce</span></span></a></li>
+          <li class="card" style="--body:#B8A081"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/mackerel-tabby.webp" width="453" height="449" alt="棕虎斑（暖棕鲭鱼纹） skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">棕虎斑（暖棕鲭鱼纹）</span><span class="card-a">anphuchoang5-sys</span></span></a></li>
+          <li class="card" style="--body:#F5EAD9"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/meili-cat.webp" width="472" height="459" alt="梅莉猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">梅莉猫</span><span class="card-a">Saturday</span></span></a></li>
+          <li class="card" style="--body:#8B8171"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/mm-snowshoe.webp" width="453" height="371" alt="MM小雪鞋 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">MM小雪鞋</span><span class="card-a">Melanine</span></span></a></li>
+          <li class="card" style="--body:#FCC359"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/nai-mi.webp" width="401" height="550" alt="奶咪 · 绿眼金黄圆猫（特殊皮肤） skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">奶咪 · 绿眼金黄圆猫（特殊皮肤）</span><span class="card-a">Alfie</span></span></a></li>
+          <li class="card" style="--body:#7E6B55"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/que-mao.webp" width="453" height="446" alt="雀猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">雀猫</span><span class="card-a">lightbit</span></span></a></li>
+          <li class="card" style="--body:#F7F4EF"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/shanzhu-dami.webp" width="456" height="451" alt="山竹家的大咪 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">山竹家的大咪</span><span class="card-a">山竹</span></span></a></li>
+          <li class="card" style="--body:#F6EFE6"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/xiao-douni.webp" width="480" height="401" alt="小豆泥（彩蛋限定） skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">小豆泥（彩蛋限定）</span><span class="card-a">KuroCat 彩蛋企划</span></span></a></li>
+          <li class="card" style="--body:#FAF7F1"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/xiaochou-baomi.webp" width="465" height="452" alt="小臭爆米 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">小臭爆米</span><span class="card-a">lost</span></span></a></li>
+          <li class="card" style="--body:#FCFCFC"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/xieliuhaijiangzhong-blue-ragdoll.webp" width="453" height="371" alt="斜刘海犟种蓝双布偶猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">斜刘海犟种蓝双布偶猫</span><span class="card-a">米糕</span></span></a></li>
+          <li class="card" style="--body:#1F2024"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/royal-tuxedo.webp" width="468" height="461" alt="皇家墨镜奶牛猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">皇家墨镜奶牛猫</span><span class="card-a">chanke17</span></span></a></li>
+          <li class="card" style="--body:#EA9C55"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/chubby-orange.webp" width="453" height="444" alt="胖橘白 · 曲线分区 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">胖橘白 · 曲线分区</span><span class="card-a">KuroCat 皮肤工坊</span></span></a></li>
+          <li class="card" style="--body:#FAF5EC"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/soft-calico.webp" width="453" height="449" alt="软萌三花猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">软萌三花猫</span><span class="card-a">KuroCat 皮肤工坊</span></span></a></li>
+          <li class="card" style="--body:#F7F1E7"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/seal-ragdoll.webp" width="453" height="452" alt="海双布偶猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">海双布偶猫</span><span class="card-a">KuroCat 皮肤工坊</span></span></a></li>
+          <li class="card" style="--body:#747D88"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/british-blue.webp" width="454" height="441" alt="圆脸英短蓝猫 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">圆脸英短蓝猫</span><span class="card-a">KuroCat 皮肤工坊</span></span></a></li>
+          <li class="card" style="--body:#000000"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/loki-black-cat.webp" width="453" height="371" alt="Loki小黑喵 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">Loki小黑喵</span><span class="card-a">白戮黧</span></span></a></li>
+          <li class="card" style="--body:#F8D581"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/pikachu-tayce.webp" width="453" height="474" alt="皮卡丘（？） skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">皮卡丘（？）</span><span class="card-a">Tayce</span></span></a></li>
+          <li class="card" style="--body:#040607"><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener"><img src="../assets/skins/tantan-cowcat.webp" width="453" height="438" alt="炭炭 skin preview" loading="lazy" decoding="async" /><span class="card-cap"><span class="card-t">炭炭</span><span class="card-a">离谱</span></span></a></li>
         </ul>
       </div>
     </section>
@@ -518,12 +474,12 @@
             <svg class="i i-plat" aria-hidden="true"><use href="#i-apple" /></svg>
             <h3>macOS Universal</h3>
             <p class="dl-req">Apple silicon & Intel · macOS 11 or later</p>
-            <p class="dl-file"><span>KuroCat-macOS-universal.zip</span><span>1018 KB</span></p>
-            <a class="btn btn-blue btn-m dl-main" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-macOS-universal.zip?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span>Fast mirror download</span></a>
-            <a class="link-more" href="https://github.com/chanke17/KuroCat/releases/download/v1.4.5/KuroCat-macOS-universal.zip" target="_blank" rel="noopener">Download from GitHub<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
+            <p class="dl-file"><span>KuroCat-macOS-universal.zip</span><span>1344 KB</span></p>
+            <a class="btn dl-main" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-macOS-universal.zip?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span>Fast mirror download</span></a>
+            <a class="link-more" href="https://github.com/chanke17/KuroCat/releases/download/v1.6.3/KuroCat-macOS-universal.zip" target="_blank" rel="noopener">Download from GitHub<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
             <details class="sha">
               <summary>SHA-256<svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
-              <div class="sha-body"><code>c99b6cc588bea70dd9e2bd63137491687b825c430c98dd09a243fc98c9cc44fb</code><button class="copy" type="button" data-copy="c99b6cc588bea70dd9e2bd63137491687b825c430c98dd09a243fc98c9cc44fb" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
+              <div class="sha-body"><code>24b77c0816159e4cf650dae2eeccc81a68566f804481bdb1dc50abae46153dfb</code><button class="copy" type="button" data-copy="24b77c0816159e4cf650dae2eeccc81a68566f804481bdb1dc50abae46153dfb" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
             </details>
             <p class="dl-note">After the first launch, enable KuroCat in System Settings → Privacy & Security → Input Monitoring, then restart it from the menu bar.</p>
           </article>
@@ -532,12 +488,12 @@
             <svg class="i i-plat" aria-hidden="true"><use href="#i-windows" /></svg>
             <h3>Windows x64</h3>
             <p class="dl-req">Windows 7 SP1 to 11 · single portable exe</p>
-            <p class="dl-file"><span>KuroCat-Windows-x64.exe</span><span>850 KB</span></p>
-            <a class="btn btn-blue btn-m dl-main" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-Windows-x64.exe?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span>Fast mirror download</span></a>
-            <a class="link-more" href="https://github.com/chanke17/KuroCat/releases/download/v1.4.5/KuroCat-Windows-x64.exe" target="_blank" rel="noopener">Download from GitHub<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
+            <p class="dl-file"><span>KuroCat-Windows-x64.exe</span><span>1265 KB</span></p>
+            <a class="btn dl-main" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-Windows-x64.exe?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span>Fast mirror download</span></a>
+            <a class="link-more" href="https://github.com/chanke17/KuroCat/releases/download/v1.6.3/KuroCat-Windows-x64.exe" target="_blank" rel="noopener">Download from GitHub<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
             <details class="sha">
               <summary>SHA-256<svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
-              <div class="sha-body"><code>c029327f25efe9a1c060a2ceb6c063ffecdc3d9c6c8c2fa5ce5e7e9324ba404b</code><button class="copy" type="button" data-copy="c029327f25efe9a1c060a2ceb6c063ffecdc3d9c6c8c2fa5ce5e7e9324ba404b" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
+              <div class="sha-body"><code>27a2e5dd8deaf4e8e531769a3c9c276171f7149d4963e92b2a5f29eac7424615</code><button class="copy" type="button" data-copy="27a2e5dd8deaf4e8e531769a3c9c276171f7149d4963e92b2a5f29eac7424615" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
             </details>
             <p class="dl-note">If SmartScreen warns about an unrecognized app, check the SHA-256 and choose Run anyway. If a game or WPS runs as administrator, start KuroCat as administrator too.</p>
           </article>
@@ -551,30 +507,30 @@
               <button type="button" role="tab" aria-selected="false" data-arch="arm">ARM64</button>
             </div>
             <div class="arch-panel" data-arch-panel="amd">
-              <a class="btn btn-blue btn-m dl-main" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-Linux-amd64.deb?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span>.deb · 222 KB</span></a>
-              <a class="btn btn-grey btn-m" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-Linux-x86_64.tar.gz?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><span>No-sudo installer · 270 KB</span></a>
+              <a class="btn dl-main" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-Linux-amd64.deb?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span>.deb · 354 KB</span></a>
+              <a class="btn btn-cream" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-Linux-x86_64.tar.gz?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><span>No-sudo installer · 434 KB</span></a>
               <details class="sha">
                 <summary>SHA-256<svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
-                <div class="sha-body"><small>.deb</small><code>db00d9c9d79242ca03683288a057acf2f97773705e763ebb7e5bce7a552a4e0c</code><button class="copy" type="button" data-copy="db00d9c9d79242ca03683288a057acf2f97773705e763ebb7e5bce7a552a4e0c" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
-                <div class="sha-body"><small>.tar.gz</small><code>bb9f46db412393e72d36d46ef515652cf4acc0cfeca4f47b541b72342e551ef9</code><button class="copy" type="button" data-copy="bb9f46db412393e72d36d46ef515652cf4acc0cfeca4f47b541b72342e551ef9" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
+                <div class="sha-body"><small>.deb</small><code>196b89e8dd612ae9af7fb7e4ac365dc8e185a58f22416b1b9ef8bbca1fa68c27</code><button class="copy" type="button" data-copy="196b89e8dd612ae9af7fb7e4ac365dc8e185a58f22416b1b9ef8bbca1fa68c27" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
+                <div class="sha-body"><small>.tar.gz</small><code>7946849196a65d0712fcb91b596fbf63f3281280ac87dc94ff7283823de356ee</code><button class="copy" type="button" data-copy="7946849196a65d0712fcb91b596fbf63f3281280ac87dc94ff7283823de356ee" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
               </details>
             </div>
             <div class="arch-panel" data-arch-panel="arm" hidden>
-              <a class="btn btn-blue btn-m dl-main" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-Linux-arm64.deb?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span>.deb · 190 KB</span></a>
-              <a class="btn btn-grey btn-m" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-Linux-arm64.tar.gz?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><span>No-sudo installer · 246 KB</span></a>
+              <a class="btn dl-main" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-Linux-arm64.deb?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span>.deb · 308 KB</span></a>
+              <a class="btn btn-cream" href="https://kurocat-download.app.workbuddy.host/downloads/KuroCat-Linux-arm64.tar.gz?sharecode=JVAABIVZ7L" target="_blank" rel="noopener"><span>No-sudo installer · 398 KB</span></a>
               <details class="sha">
                 <summary>SHA-256<svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
-                <div class="sha-body"><small>.deb</small><code>d501fc0ff98456b4a8a7889835da8c5045e39714c8720eafda598194447aa341</code><button class="copy" type="button" data-copy="d501fc0ff98456b4a8a7889835da8c5045e39714c8720eafda598194447aa341" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
-                <div class="sha-body"><small>.tar.gz</small><code>e76efffc36a6148fa07767ca6f8d05017b3507104751d3bd9ee46e9f6664ac67</code><button class="copy" type="button" data-copy="e76efffc36a6148fa07767ca6f8d05017b3507104751d3bd9ee46e9f6664ac67" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
+                <div class="sha-body"><small>.deb</small><code>d04d855274abc3bc5d017a337ffd716a4011f0b358f85e5e7197be26947230c1</code><button class="copy" type="button" data-copy="d04d855274abc3bc5d017a337ffd716a4011f0b358f85e5e7197be26947230c1" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
+                <div class="sha-body"><small>.tar.gz</small><code>c711a9f07e030311ae01504eda26d00cda9ae7bbd5c3c1ebd949adebb8bddcca</code><button class="copy" type="button" data-copy="c711a9f07e030311ae01504eda26d00cda9ae7bbd5c3c1ebd949adebb8bddcca" aria-label="Copy SHA-256 checksum"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
               </details>
             </div>
-            <a class="link-more" href="https://github.com/chanke17/KuroCat/releases/tag/v1.4.5" target="_blank" rel="noopener">All files on GitHub<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
+            <a class="link-more" href="https://github.com/chanke17/KuroCat/releases/tag/v1.6.3" target="_blank" rel="noopener">All files on GitHub<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
             <p class="dl-note">Extract the tar.gz and run bash install.sh to install into your home directory. On pure Wayland, run sudo usermod -aG input $USER once and log in again.</p>
           </article>
         </div>
 
         <p class="dl-foot">
-          <span>Current version v1.4.5 · released November 25, 2026</span>
+          <span>Current version v1.6.3 · released November 30, 2026</span>
           <a class="link-more" href="https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L" target="_blank" rel="noopener">Mirror download page<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
           <a class="link-more" href="https://github.com/chanke17/KuroCat/releases" target="_blank" rel="noopener">Previous versions<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
         </p>
@@ -596,7 +552,7 @@
           </details>
           <details class="qa">
             <summary><span>How is KuroCat different from classic Bongo Cat?</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
-            <p>KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo, about 850 KB as a single Windows exe, and runs on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, scruff dragging with inertia, and an online Skin Workshop.</p>
+            <p>KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo, about 1265 KB as a single Windows exe, and runs on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, scruff dragging with inertia, and an online Skin Workshop.</p>
           </details>
           <details class="qa">
             <summary><span>How do I add KuroCat to OBS, Douyin Live Companion or Bilibili Live?</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
@@ -629,12 +585,14 @@
     <!-- Closing -->
     <section class="closing">
       <div class="wrap closing-in">
-        <svg class="closing-mark" aria-hidden="true"><use href="#i-cat" /></svg>
-        <h2 class="closing-h">Now take it home.</h2>
-        <p class="sec-sub">Free and open source, under 1 MB, on your keyboard in seconds.</p>
-        <div class="closing-actions">
-          <a class="btn btn-blue btn-l" href="#download"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span>Download KuroCat free</span></a>
-          <a class="link-more" href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">View the source on GitHub<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
+        <img class="closing-cat" src="../assets/skins/black.webp" alt="" width="360" height="320" loading="lazy" />
+        <div>
+          <h2 class="closing-h">Now take it home.</h2>
+          <p class="sec-sub">Free and open source, ~1.2 MB, on your keyboard in seconds.</p>
+          <div class="closing-actions">
+            <a class="btn btn-amber" href="#download"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span>Download KuroCat free</span></a>
+            <a class="link-more" href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">View the source on GitHub<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
+          </div>
         </div>
       </div>
     </section>
@@ -675,7 +633,8 @@
             <li><a href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">GitHub</a></li>
             <li><a href="https://github.com/chanke17/KuroCat/issues" target="_blank" rel="noopener">Report an issue</a></li>
             <li><a href="https://github.com/chanke17/KuroCat/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a></li>
-            <li><button type="button" id="openRewardBtn">Buy the author a coffee</button></li>
+            <li><a href="https://github.com/chanke17/KuroCat/blob/main/docs/CODE_SIGNING_POLICY.md" target="_blank" rel="noopener">Code signing policy</a></li>
+            <li><button type="button" id="openRewardBtn" data-open-reward aria-haspopup="dialog" aria-controls="rewardDialog">Buy the author a coffee</button></li>
           </ul>
         </div>
       </div>
@@ -692,26 +651,16 @@
       <button class="modal-x" type="button" id="closeRewardBtn" aria-label="Close"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
     </div>
     <p>If KuroCat has kept you company while coding, gaming or drawing, you can support future updates by scanning with WeChat.</p>
-    <img src="../assets/kurocat_reward.jpg" alt="WeChat tip QR code for the KuroCat author" width="560" height="560" loading="lazy" />
+    <img src="../assets/kurocat_reward.png" alt="WeChat tip QR code for the KuroCat author" width="1037" height="1037" loading="lazy" />
     <p class="modal-foot">KuroCat is free forever and MIT open source. Thank you for every kind gesture.</p>
   </dialog>
 
-  <div class="float-dock" id="floatingPetDock" aria-label="Floating web pet that follows the page">
-    <div class="float-tools">
-      <button type="button" id="floatNextSkinBtn">Next skin</button>
-      <button type="button" id="floatDockBtn">Bring it back</button>
-    </div>
-    <div class="float-stage" id="petFloatMount"></div>
-  </div>
-
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script>window.KURO_I18N = {"dl_for": "Download for {os}", "os_mac": "macOS", "os_win": "Windows", "os_linux": "Linux", "copied": "SHA-256 copied", "copy_fail": "Copy failed, please select it manually", "float_on": "Let it follow you", "float_off": "Bring it back", "cap_desk": "Type, shake the mouse, or press and drag the cat", "cap_type": "Hold 3 keys for a back foot, 4 for the tail", "cap_hunt": "Shake the mouse fast to trigger hunting eyes", "cap_pet": "Stroke its head with the cursor, or press and drag", "cap_sleep": "zZ… frame rate drops once it is asleep", "cap_obs": "Green-screen mode: key out #00FF00 in your streaming app", "typed_try": "meow meow, hello there", "your_os": "Your system", "kb_mods": {"mac": ["control", "option", "cmd"], "other": ["Ctrl", "Alt", "Win"]}};</script>
-  <script src="../pet/spec.js?v=540eab4190"></script>
-  <script src="../pet/renderer.js?v=540eab4190"></script>
-  <script src="../pet/web-pet.js?v=540eab4190"></script>
-  <script src="../site.js?v=540eab4190" defer></script>
-  <script src="../vendor/gsap/gsap.min.js" defer></script>
-  <script src="../vendor/gsap/ScrollTrigger.min.js" defer></script>
+  <script>window.KURO_I18N = {"dl_for": "Download for {os}", "os_mac": "macOS", "os_win": "Windows", "os_linux": "Linux", "copied": "SHA-256 copied", "copy_fail": "Copy failed, please select it manually", "float_on": "Let it follow you", "float_off": "Bring it back", "cap_desk": "Type, shake the mouse, or press and drag the cat", "cap_type": "Hold 3 keys for a back foot, 4 for the tail", "cap_hunt": "Shake the mouse fast to trigger hunting eyes", "cap_pet": "Stroke its head with the cursor, or press and drag", "cap_sleep": "zZ… frame rate drops once it is asleep", "cap_obs": "Green-screen mode: key out #00FF00 in your streaming app", "typed_try": "meow meow, hello there", "your_os": "Your system", "kb_mods": {"mac": ["control", "option", "cmd"], "other": ["Ctrl", "Alt", "Win"]}, "mode_gamepad_d": "Xbox, PlayStation and Switch layouts; every press pops up a badge", "mode_tablet_d": "A tablet pen switches it to a pen grip automatically", "mode_music_d": "Headphones go on by themselves while music plays, notes drift to the beat"};</script>
+  <script src="../pet/spec.js?v=support-20261201"></script>
+  <script src="../pet/renderer.js?v=support-20261201"></script>
+  <script src="../pet/web-pet.js?v=support-20261201"></script>
+  <script src="../site.js?v=support-20261201" defer></script>
 </body>
 </html>

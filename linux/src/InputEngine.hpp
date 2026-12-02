@@ -86,6 +86,8 @@ public:
 
     bool hasExactCursorPosition() const { return !waylandSession_ || cursorPositionExact_; }
 
+    bool cursorUsesX11RootPixels() const { return cursorInX11RootPixels_; }
+
     void noteLocalPointerMotion(float x, float y) {
         if (!waylandSession_) return;
         std::lock_guard<std::mutex> lk(mu_);
@@ -135,15 +137,13 @@ public:
         for (const auto& e : batch) {
             if (e.isResetKeys) {
                 if (!activeKeys.empty() && (now - lastKeyActivityTime > 0.30)) {
-                    auto prev = activeKeys;
+                    // Stuck-key reset: clear state silently. onKeyUp is reserved for real
+                    // releases (it drives the key-release sound).
                     evdevKeys_.clear();
                     xi2Keys_.clear();
                     activeKeys.clear();
                     keyDownTime_.clear();
                     pressedOrder.clear();
-                    for (PhysicalKey k : prev) {
-                        if (onKeyUp) onKeyUp(k);
-                    }
                 }
             } else if (e.isMouseBtn) {
                 updateMouseButton(e.mouseButton, e.isDown);
@@ -192,8 +192,13 @@ public:
             // Keep the existing X11 cursor path and velocity fallback.
             relDx += evdevDx;
             relDy += evdevDy;
-            if (hasXCursor) cur = { xCursorX, xCursorY };
-            else if (hasFallbackCursor) cur = { fallbackCursorX, fallbackCursorY };
+            if (hasXCursor) {
+                cur = { xCursorX, xCursorY };
+                cursorInX11RootPixels_ = true;
+            } else if (hasFallbackCursor) {
+                cur = { fallbackCursorX, fallbackCursorY };
+                cursorInX11RootPixels_ = false;
+            }
         } else if (localCursor || (xCursorOnWindow && newXCursor)) {
             cur = localCursor.value_or(Pt{xCursorX, xCursorY});
             cursorPositionExact_ = true;
@@ -384,6 +389,7 @@ private:
         return display && *display;
     }();
     bool cursorPositionExact_ = false;
+    bool cursorInX11RootPixels_ = false;
     std::optional<Pt> localCursor_;
     bool hasXCursor_ = false;
     bool newXCursor_ = false;

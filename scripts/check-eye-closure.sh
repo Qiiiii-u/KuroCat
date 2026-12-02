@@ -12,7 +12,7 @@ physics = (root/'Sources/CatPhysics.swift').read_text()
 a = physics.index('        let petClose', physics.index('var effectiveEyeClosure'))
 b = physics.index('\n    }', a)
 (out/'CatPhysics.swift').write_text(physics[:a]+'        return testEyeClosure'+physics[b:])
-original = subprocess.check_output(['git','-C',str(root),'show','073bc6d97c76a99db72a0eb103a2bd3245fe1ab1:Sources/CatRenderer.swift'], text=True)
+original = subprocess.check_output(['git','-C',str(root),'show','v1.2.1:Sources/CatRenderer.swift'], text=True)
 for name, source in [('OriginalRenderer',original),('FixedRenderer',(root/'Sources/CatRenderer.swift').read_text())]:
     source = source.replace('enum CatRenderer {','enum '+name+' {').replace('private static func drawEye3D','static func drawEye3D')
     if name == 'OriginalRenderer': source = source.replace('CatHitZone','OriginalCatHitZone')
